@@ -588,14 +588,37 @@
       .stamp-date { border-top-color: rgba(251, 231, 181, 0.7); letter-spacing: 2px; font-family: var(--font-label); }
       .stamp { display: none; }
       @media (prefers-reduced-motion: reduce) { .embers { display: none; } }
+      /* Dragon silhouettes */
+      .dragon { position: absolute; fill: #0D0612; filter: drop-shadow(0 0 1px rgba(235, 199, 136, 0.55)) drop-shadow(0 0 14px rgba(160, 44, 78, 0.45)); pointer-events: none; z-index: 0; }
+      .hero > :not(.dragon):not(.embers) { position: relative; z-index: 1; }
+      .dragon-l { left: 3%; top: 34px; width: clamp(120px, 17vw, 230px); animation: dragonBob 6s ease-in-out infinite; }
+      .dragon-r { right: 3%; top: 58px; width: clamp(100px, 14vw, 190px); transform: scaleX(-1); animation: dragonBobR 7s ease-in-out infinite; }
+      .dragon-sky { position: fixed; top: 22vh; left: -160px; width: 110px; opacity: 0.35; animation: dragonFly 38s linear infinite; animation-delay: 4s; }
+      @keyframes dragonBob { 0%,100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-10px) rotate(1deg); } }
+      @keyframes dragonBobR { 0%,100% { transform: scaleX(-1) translateY(0) rotate(-2deg); } 50% { transform: scaleX(-1) translateY(-12px) rotate(2deg); } }
+      @keyframes dragonFly { 0% { transform: translate(0, 0); } 50% { transform: translate(60vw, -6vh); } 100% { transform: translate(calc(100vw + 320px), 4vh); } }
+      @media (max-width: 700px) { .dragon-l, .dragon-r { opacity: 0.45; top: 18px; } .dragon-sky { display: none; } }
+      @media (prefers-reduced-motion: reduce) { .dragon { animation: none; } .dragon-sky { display: none; } }
     </style>
 
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
   </head>
 
   <body>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <symbol id="dragon" viewBox="0 0 200 112">
+        <path opacity=".8" d="M118,70 C128,48 146,30 168,14 Q154,38 164,46 Q146,50 152,60 Q136,60 134,72 Z"/>
+        <path d="M4,96 C18,84 34,98 52,86 C66,76 90,72 112,72 C126,72 138,66 148,56 C156,46 162,38 172,34 L186,30 L198,34 L188,38 L194,44 L180,44 C170,48 164,58 156,70 C148,82 132,88 112,88 C92,90 72,90 58,94 C40,100 22,94 10,100 L0,108 Z"/>
+        <path d="M174,34 L166,20 L180,32 Z M170,36 L158,28 L172,38 Z"/>
+        <path d="M130,70 C124,46 116,26 108,4 Q100,26 84,22 Q92,42 68,38 Q82,56 58,58 Q76,66 80,76 Z"/>
+        <path d="M140,84 L148,100 L158,102 L146,105 L134,88 Z M72,88 L66,104 L76,106 L62,108 L60,92 Z"/>
+      </symbol>
+    </svg>
+    <svg class="dragon dragon-sky" viewBox="0 0 200 112" aria-hidden="true"><use href="#dragon"/></svg>
     <!-- ===== HERO ===== -->
     <header class="hero">
+      <svg class="dragon dragon-l" viewBox="0 0 200 112" aria-hidden="true"><use href="#dragon"/></svg>
+      <svg class="dragon dragon-r" viewBox="0 0 200 112" aria-hidden="true"><use href="#dragon"/></svg>
       <p class="hero-eyebrow">Project Bookclub</p>
       <h1 class="hero-title">WhoSpunnit?</h1>
       <div class="embers" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
