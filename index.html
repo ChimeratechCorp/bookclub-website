@@ -589,7 +589,7 @@
       .stamp { display: none; }
       @media (prefers-reduced-motion: reduce) { .embers { display: none; } }
       /* Dragon silhouettes */
-      .dragon { position: absolute; fill: #0D0612; filter: drop-shadow(0 0 1px rgba(235, 199, 136, 0.55)) drop-shadow(0 0 14px rgba(160, 44, 78, 0.45)); pointer-events: none; z-index: 0; }
+      .dragon { position: absolute; fill: #0D0612; stroke: #0D0612; filter: drop-shadow(0 0 8px rgba(235, 199, 136, 0.22)) drop-shadow(0 0 18px rgba(160, 44, 78, 0.4)); pointer-events: none; z-index: 0; }
       .hero > :not(.dragon):not(.embers) { position: relative; z-index: 1; }
       .dragon-l { left: 3%; top: 34px; width: clamp(120px, 17vw, 230px); animation: dragonBob 6s ease-in-out infinite; }
       .dragon-r { right: 3%; top: 58px; width: clamp(100px, 14vw, 190px); transform: scaleX(-1); animation: dragonBobR 7s ease-in-out infinite; }
@@ -607,11 +607,13 @@
   <body>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true">
       <symbol id="dragon" viewBox="0 0 200 112">
-        <path opacity=".8" d="M118,70 C128,48 146,30 168,14 Q154,38 164,46 Q146,50 152,60 Q136,60 134,72 Z"/>
-        <path d="M4,96 C18,84 34,98 52,86 C66,76 90,72 112,72 C126,72 138,66 148,56 C156,46 162,38 172,34 L186,30 L198,34 L188,38 L194,44 L180,44 C170,48 164,58 156,70 C148,82 132,88 112,88 C92,90 72,90 58,94 C40,100 22,94 10,100 L0,108 Z"/>
-        <path d="M174,34 L166,20 L180,32 Z M170,36 L158,28 L172,38 Z"/>
-        <path d="M130,70 C124,46 116,26 108,4 Q100,26 84,22 Q92,42 68,38 Q82,56 58,58 Q76,66 80,76 Z"/>
-        <path d="M140,84 L148,100 L158,102 L146,105 L134,88 Z M72,88 L66,104 L76,106 L62,108 L60,92 Z"/>
+        <g stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+          <path opacity=".75" d="M126,74 C134,52 148,32 170,16 Q156,32 162,44 Q148,42 148,56 Q138,54 136,70 Z"/>
+          <path d="M2,92 C14,96 26,84 40,84 C56,84 66,90 82,86 C98,82 108,74 122,72 C136,70 146,60 154,50 C160,42 166,36 174,35 C182,34 190,37 196,41 C192,45 186,46 180,46 C172,47 166,52 162,60 C156,72 146,82 130,86 C114,90 100,94 84,96 C66,98 56,92 40,92 C28,92 16,100 2,92 Z"/>
+          <path d="M172,37 C168,30 164,24 157,20 C166,21 173,28 179,35 Z"/>
+          <path d="M120,76 C116,52 108,28 98,6 Q88,30 70,22 Q68,44 48,44 Q60,60 44,66 Q62,80 80,86 Z"/>
+          <path d="M138,84 C140,92 146,98 154,100 C148,102 140,98 134,90 Z M82,94 C80,100 75,104 67,106 C75,108 83,104 89,96 Z"/>
+        </g>
       </symbol>
     </svg>
     <svg class="dragon dragon-sky" viewBox="0 0 200 112" aria-hidden="true"><use href="#dragon"/></svg>
