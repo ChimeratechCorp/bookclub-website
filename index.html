@@ -588,6 +588,8 @@
       .stamp-date { border-top-color: rgba(251, 231, 181, 0.7); letter-spacing: 2px; font-family: var(--font-label); }
       .stamp { display: none; }
       @media (prefers-reduced-motion: reduce) { .embers { display: none; } }
+      .credit { text-align: center; margin: 24px 16px 28px; font: 12px var(--font-body); color: rgba(230, 207, 180, 0.6); }
+      .credit a { color: inherit; }
       /* Dragon silhouettes */
       .dragon { position: absolute; fill: #0D0612; filter: drop-shadow(0 0 8px rgba(235, 199, 136, 0.22)) drop-shadow(0 0 18px rgba(160, 44, 78, 0.4)); pointer-events: none; z-index: 0; }
       .hero > :not(.dragon):not(.embers) { position: relative; z-index: 1; }
@@ -1470,5 +1472,6 @@ The Catcher in the Rye`;
         ]).then(() => { if (!isSpinning) drawWheel(); }).catch(() => {});
       }
     </script>
+    <footer class="credit"><a href="https://www.vecteezy.com/free-vector/dragon-silhouette" target="_blank" rel="noopener">Dragon Silhouette Vectors by Vecteezy</a></footer>
   </body>
 </html>
