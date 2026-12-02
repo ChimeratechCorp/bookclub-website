@@ -619,7 +619,7 @@
       <textarea id="bookList" rows="10" placeholder="Throne of Glass | Heather"
         oninput="onBookListChange(); saveBooks(); drawWheel()"></textarea>
 
-      <button id="spinBtn">Spin the Wheel<small>hold, then release</small></button>
+      <button id="spinBtn">Spin the Wheel<small>Click or hold to Spin</small></button>
 
       <!-- Google Sheets sync buttons -->
       <div class="sync-buttons">
@@ -653,7 +653,7 @@
     </div>
 
     <div class="image-container panel">
-      <h2 class="panel-title">Cover Book</h2>
+      <h2 class="panel-title">Book Cover</h2>
       <div id="bookImageBox">
         <p id="imagePlaceholder">Spin the wheel to see the book cover here.</p>
         <img id="bookImage" src="" alt="">
@@ -670,9 +670,9 @@
       // Slice colours for each person's picks (keys are lowercase names).
       // Anyone not listed gets a colour from EXTRA_PICKER_COLORS.
       const PICKER_COLORS = {
-        heather: '#A02C4E',
+        heather: '#FFC0CB',
         stacy: '#2C6155',
-        mak: '#C08A36'
+        mak: '#800080'
       };
       const EXTRA_PICKER_COLORS = ['#5B4A7A', '#4F6B3A', '#7A4A2E', '#3F4F7A'];
       const UNCLAIMED_COLORS = ['#F3E6D0', '#E6CFB4', '#EEDDC6'];
@@ -836,7 +836,7 @@ The Catcher in the Rye`;
         };
 
         for (const [name, count] of counts) addChip(name, pickerColor(name), count);
-        if (unclaimed > 0) addChip('Unclaimed', UNCLAIMED_COLORS[0], unclaimed);
+        if (unclaimed > 0) addChip('TBR', UNCLAIMED_COLORS[0], unclaimed);
       }
 
       // Shorten a title with an ellipsis until it fits the slice.
