@@ -596,12 +596,9 @@
       .dragon-guard { position: absolute; z-index: -1; left: -14%; top: -26%; width: 128%; opacity: 0.6; pointer-events: none;
         filter: drop-shadow(0 0 18px rgba(160, 44, 78, 0.45)); animation: guardBreathe 8s ease-in-out infinite; }
       @keyframes guardBreathe { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-6px) scale(1.015); } }
-      .dragon-bg { position: fixed; z-index: -1; pointer-events: none; opacity: 0.22; }
-      .dragon-perch { right: -30px; bottom: -20px; width: clamp(180px, 22vw, 320px); opacity: 0.18; }
-      @media (max-width: 700px) { .dragon-guard { opacity: 0.4; } .dragon-perch { display: none; } }
+      @media (max-width: 700px) { .dragon-guard { opacity: 0.4; } }
       @media (prefers-reduced-motion: reduce) { .dragon-guard { animation: none; } }
       /* Animated dragons (dragons.js) */
-      .dragon-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -1; pointer-events: none; }
       .hero > :not(.embers) { position: relative; z-index: 1; }
     </style>
 
@@ -609,7 +606,6 @@
   </head>
 
   <body>
-    <img class="dragon-bg dragon-perch" src="img/dragon-2.png" alt="" aria-hidden="true">
     <!-- ===== HERO ===== -->
     <header class="hero">
       <p class="hero-eyebrow">Project Bookclub</p>
@@ -1469,7 +1465,7 @@ The Catcher in the Rye`;
         ]).then(() => { if (!isSpinning) drawWheel(); }).catch(() => {});
       }
     </script>
-    <script src="dragons.js"></script>
+    <script src="dragons.js" defer></script>
     <footer class="credit"><a href="https://www.vecteezy.com/free-vector/dragon-silhouette" target="_blank" rel="noopener">Dragon Silhouette Vectors by Vecteezy</a></footer>
   </body>
 </html>

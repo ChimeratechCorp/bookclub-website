@@ -1,302 +1,260 @@
-// WhoSpunnit? dragons: realistic 3D dragons with flapping wings, fire breath
-// and fairy-dust magic, rendered on a fixed canvas behind the page.
+// WhoSpunnit? dragon: one realistic dragon makes one big swoop when the site
+// opens, then leaves the page alone. It comes back for a short pass behind the
+// page when the wheel picks a book. Nothing is drawn or computed in between.
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import { Dragon } from './dragon.js';
-import { FireBreath, SparkleTrail, MagicSky } from './effects.js';
+import { Flight } from './flight.js';
+import { DragonPose } from './pose.js';
+import { FireBreath } from './effects.js';
+import { loadDragon } from './dragon-model.js';
+
+const PAGE = '#1D1428'; // the page's night colour: the dragon fades into it with distance
 
 (function start() {
-  const canvas = document.createElement('canvas');
-  canvas.className = 'dragon-canvas';
-  canvas.setAttribute('aria-hidden', 'true');
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const noop = () => {};
+  window.dragonsRoar = noop;
+  if (reduce.matches) return;
 
-  let renderer;
-  try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
-  } catch (e) {
-    return; // No WebGL: the page works fine without dragons.
-  }
-  document.body.prepend(canvas);
-  document.documentElement.classList.add('has-3d-dragons');
+  const small = Math.min(window.innerWidth, window.innerHeight) < 700;
+  const debug = (window.__dragon3d = { ready: false, stop: noop, seek: noop, step: noop });
 
-  const small = () => window.innerWidth < 700;
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
-  camera.position.set(0, 0, 20);
-
-  // Background: the page's own night-sky gradient, so the canvas blends in.
-  const bg = document.createElement('canvas');
-  bg.width = 64; bg.height = 256;
-  {
-    const g = bg.getContext('2d');
-    const grd = g.createLinearGradient(0, 0, 0, 256);
-    grd.addColorStop(0, '#3A1A3A');
-    grd.addColorStop(0.45, '#1D1428');
-    grd.addColorStop(1, '#150E1D');
-    g.fillStyle = grd;
-    g.fillRect(0, 0, 64, 256);
-  }
-  const bgTex = new THREE.CanvasTexture(bg);
-  bgTex.colorSpace = THREE.SRGBColorSpace;
-  scene.background = bgTex;
-
-  // Lighting: soft image-based light plus a warm moon key and a lilac rim
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.3;
-  scene.add(new THREE.HemisphereLight('#c3aaff', '#2a0f1e', 0.5));
-  const key = new THREE.DirectionalLight('#ffe0b5', 1.8);
-  key.position.set(-6, 9, 12);
-  scene.add(key);
-  const rim = new THREE.DirectionalLight('#a58bff', 3.2);
-  rim.position.set(6, 4, -12);
-  scene.add(rim);
-  const under = new THREE.DirectionalLight('#ff6f8f', 0.8);
-  under.position.set(0, -8, 4);
-  scene.add(under);
-
-  // Magic
-  const sky = new MagicSky(scene, { spreadX: 1.6, motes: small() ? 70 : 150 });
-  const fire = new FireBreath(scene, small() ? { count: 900, size: 0.2, speed: 7, lightIntensity: 25 } : { count: 1500 });
-  const sparkles = new SparkleTrail(scene, { count: small() ? 900 : 2000 });
-
-  // Post-processing
-  const composer = new EffectComposer(renderer);
-  composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.7, 0.55, 0.85);
-  composer.addPass(bloom);
-  composer.addPass(new OutputPass());
-
-  // ---------------------------------------------------------------- Dragons
-  const texSize = small() ? 256 : 512;
-  const hero = document.querySelector('.hero');
-  const heroL = new Dragon('ruby', { texSize });
-  const heroR = new Dragon('amethyst', { texSize });
-  heroL.side = -1; heroR.side = 1;
-  heroL.hover = heroR.hover = 1;
-  heroR.flapPhase = heroL.flapPhase + 2.2;
-  heroL.nextBreath = 5; heroR.nextBreath = 11;
-  scene.add(heroL.root, heroR.root);
-
-  const flierPalettes = ['emerald', 'gold', 'ruby', 'amethyst'];
-  const fliers = [];
-  function makeFlier(i, initial) {
-    const d = new Dragon(flierPalettes[i % flierPalettes.length], { texSize: 256 });
-    d.dir = Math.random() < 0.5 ? 1 : -1;
-    d.depth = -6 - Math.random() * 14;
-    d.progress = initial ? Math.random() : 0;
-    d.duration = 26 + Math.random() * 16;
-    d.baseY = (Math.random() - 0.3) * 5;
-    d.phaseY = Math.random() * 10;
-    d.nextBreath = 8 + Math.random() * 14;
-    d.glideTimer = 3 + Math.random() * 4;
-    d.gliding = false;
-    d.flapRate = 1.3 + Math.random() * 0.3;
-    d.root.scale.setScalar(0.85);
-    scene.add(d.root);
-    return d;
-  }
-  const flierCount = () => (small() ? 1 : 2);
-  for (let i = 0; i < flierCount(); i++) fliers.push(makeFlier(i, true));
-
-  // Screen <-> world helpers
-  let W = 1, H = 1;
-  const viewHeightAt = (z) => 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * (camera.position.z - z);
-  const screenToWorld = (px, py, z, out) => {
-    const vh = viewHeightAt(z), vw = vh * camera.aspect;
-    return out.set((px / W - 0.5) * vw, (0.5 - py / H) * vh, z);
-  };
+  let canvas, renderer, scene, camera, key, rim, page, fire, model, pose;
+  let W = 1, H = 1, ratio = 1;
+  let flight = null, time = 0, queued = false, raf = 0, manual = false, last = 0;
+  const mouth = new THREE.Vector3(), breath = new THREE.Vector3(), q = new THREE.Quaternion();
 
   function resize() {
     W = window.innerWidth; H = window.innerHeight;
-    const pr = Math.min(window.devicePixelRatio || 1, small() ? 1.5 : 1.75);
-    renderer.setPixelRatio(pr);
+    renderer.setPixelRatio(ratio);
     renderer.setSize(W, H, false);
-    composer.setPixelRatio(pr);
-    composer.setSize(W, H);
-    bloom.resolution.set(W / 2, H / 2);
     camera.aspect = W / H;
     camera.updateProjectionMatrix();
   }
-  window.addEventListener('resize', resize);
-  resize();
 
-  const mBasis = new THREE.Matrix4();
-  const fwd = new THREE.Vector3(), up = new THREE.Vector3(), left = new THREE.Vector3(), tmp = new THREE.Vector3();
-  function orient(obj, forward, bank) {
-    fwd.copy(forward).normalize();
-    up.set(0, 1, 0).addScaledVector(fwd, -fwd.y).normalize();
-    if (bank) up.applyAxisAngle(fwd, bank);
-    left.crossVectors(fwd, up).normalize();
-    up.crossVectors(left, fwd).normalize();
-    mBasis.makeBasis(fwd, up, left);
-    obj.quaternion.setFromRotationMatrix(mBasis);
+  // A dusk sky painted for the reflections: cool overhead, warm low on the horizon,
+  // a soft moon, dark ground. Only materials see it.
+  function duskEnvironment() {
+    const s = new THREE.Scene();
+    const mat = new THREE.ShaderMaterial({
+      side: THREE.BackSide, depthWrite: false,
+      vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `varying vec3 d;
+        void main(){
+          vec3 n = normalize(d);
+          float h = n.y;
+          vec3 sky = mix(vec3(.17,.14,.25), vec3(.045,.06,.13), smoothstep(0., .75, h));
+          float west = pow(max(0., dot(normalize(vec3(n.x, 0., n.z)), normalize(vec3(.35, 0., -1.)))), 3.);
+          sky += vec3(1.1,.42,.2) * west * exp(-abs(h - .04) * 9.);
+          vec3 ground = vec3(.03,.022,.03);
+          vec3 c = mix(ground, sky, smoothstep(-.12, .05, h));
+          float moon = max(0., dot(n, normalize(vec3(-.45,.72,.55))));
+          c += vec3(.8,.9,1.15) * (pow(moon, 60.) * 9. + pow(moon, 6.) * .28);
+          gl_FragColor = vec4(c, 1.);
+        }`,
+    });
+    s.add(new THREE.Mesh(new THREE.SphereGeometry(10, 48, 24), mat));
+    const p = new THREE.PMREMGenerator(renderer);
+    const t = p.fromScene(s, 0.02).texture;
+    p.dispose(); mat.dispose();
+    return t;
   }
 
-  function breathe(d, secs) { d.breathTime = Math.max(d.breathTime || 0, secs); }
-
-  // The wheel calls this when it lands on a book.
-  window.dragonsRoar = function () {
-    breathe(heroL, 1.8);
-    setTimeout(() => breathe(heroR, 1.8), 250);
-    for (const f of fliers) breathe(f, 1.2);
-  };
-
-  const heroPos = new THREE.Vector3();
-  let time = 0;
-
-  function updateHero(d, dt) {
-    const rect = hero ? hero.getBoundingClientRect() : { left: 0, right: W, top: 0, height: 220, width: W };
-    const z = small() ? -3 : -1;
-    const px = d.side < 0 ? rect.left + rect.width * (small() ? 0.12 : 0.15) : rect.right - rect.width * (small() ? 0.12 : 0.15);
-    const py = rect.top + rect.height * (small() ? 0.5 : 0.62);
-    screenToWorld(px, py, z, heroPos);
-    // Size: dragon length about a fifth of the screen width (clamped)
-    const pxPerUnit = H / viewHeightAt(z);
-    const lengthPx = Math.min(small() ? 165 : 330, Math.max(110, W * 0.2));
-    const s = lengthPx / (5.4 * pxPerUnit);
-    d.root.scale.setScalar(s);
-    const bobY = Math.sin(time * 1.1 + d.side) * 0.15 * s;
-    d.root.position.set(heroPos.x + Math.sin(time * 0.6 + d.side * 2) * 0.2 * s, heroPos.y + bobY, heroPos.z);
-    // Face inward and a little toward the viewer, chest up like it's hovering
-    const inward = -d.side;
-    tmp.set(inward * 0.9, 0.1 - 0.08 * d.breath, 0.38);
-    orient(d.root, tmp, inward * (0.12 + 0.05 * Math.sin(time * 0.8 + d.side)));
+  // The dragon's soft shadow falling on the page behind it, so it sits in the page
+  // and not on top of it. A wide blur of the key light's shadow map.
+  function pageShadow() {
+    const m = new THREE.ShadowMaterial({ color: '#0a0410', opacity: 0, depthTest: false, depthWrite: false, fog: false });
+    const taps = small ? 16 : 32;
+    m.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(/gl_FragColor = [^;]*;/, `
+        float lit = 0.0;
+        #if NUM_DIR_LIGHT_SHADOWS > 0
+        float turn = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.2831853;
+        for (int i = 0; i < ${taps}; i++) {
+          float a = float(i) * 2.3999632 + turn, r = sqrt((float(i) + 0.5) / ${taps}.0) * 0.06;
+          vec4 c = vDirectionalShadowCoord[0];
+          c.xy += vec2(cos(a), sin(a)) * r * c.w;
+          lit += getShadow(directionalShadowMap[0], directionalLightShadows[0].shadowMapSize, 1.0, 0.0, 1.0, c);
+        }
+        lit /= ${taps}.0;
+        #else
+        lit = 1.0;
+        #endif
+        gl_FragColor = vec4(color, opacity * (1.0 - lit));`);
+    };
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), m);
+    mesh.receiveShadow = true;
+    mesh.frustumCulled = false;
+    mesh.renderOrder = -1;
+    return mesh;
   }
 
-  function updateFlier(d, dt, i) {
-    d.progress += dt / d.duration;
-    if (d.progress > 1) {
-      scene.remove(d.root);
-      fliers[i] = makeFlier(i + Math.floor(Math.random() * 4), false);
-      return;
-    }
-    const z = d.depth;
-    const vw = viewHeightAt(z) * camera.aspect;
-    const margin = 6;
-    const x = (d.progress - 0.5) * (vw + margin * 2) * d.dir;
-    const y = d.baseY + Math.sin(d.progress * 5 + d.phaseY) * 1.6 + Math.sin(d.progress * 11 + d.phaseY) * 0.4;
-    const zz = z + Math.sin(d.progress * 4 + d.phaseY) * 2.5;
-    const prev = tmp.copy(d.root.position);
-    d.root.position.set(x, y, zz);
-    const vel = new THREE.Vector3().subVectors(d.root.position, prev);
-    if (vel.lengthSq() > 1e-8) {
-      const bank = -d.dir * Math.cos(d.progress * 5 + d.phaseY) * 0.35;
-      orient(d.root, vel, bank);
-      // Climb: flap; dive/level: glide sometimes
-      d.glideTimer -= dt;
-      if (d.glideTimer <= 0) { d.gliding = !d.gliding; d.glideTimer = d.gliding ? 1.5 + Math.random() * 2 : 3 + Math.random() * 4; }
-      const wantGlide = d.gliding && vel.y <= 0.002 ? 1 : 0;
-      d.glide += (wantGlide - d.glide) * Math.min(1, dt * 2.5);
-    }
+  function setup() {
+    canvas = document.createElement('canvas');
+    canvas.className = 'dragon-canvas';
+    canvas.setAttribute('aria-hidden', 'true');
+    canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;display:none';
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
+    ratio = Math.min(window.devicePixelRatio || 1, small ? 2 : 1.75);
+    renderer.setClearColor(0x000000, 0);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.4;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+
+    scene = new THREE.Scene();
+    // Fog only touches the dragon; the cleared background stays transparent.
+    scene.fog = new THREE.FogExp2(PAGE, 0.0072);
+    scene.environment = duskEnvironment();
+    scene.environmentIntensity = 0.9;
+    camera = new THREE.PerspectiveCamera(36, 1, 1, 700);
+
+    key = new THREE.DirectionalLight('#fff0e2', 4.2); // moon, high over the viewer's left shoulder
+    key.castShadow = true;
+    key.shadow.mapSize.setScalar(small ? 1024 : 2048);
+    Object.assign(key.shadow.camera, { left: -9.5, right: 9.5, top: 9.5, bottom: -9.5, near: 5, far: 55 });
+    key.shadow.bias = -0.0006;
+    key.shadow.normalBias = 0.03;
+    key.shadow.radius = 2.5;
+    rim = new THREE.DirectionalLight('#ffc596', 2.4); // last sunlight, low behind: glows through the wings
+    rim.castShadow = true; // without it the creases between limbs glow
+    rim.shadow.mapSize.setScalar(1024);
+    Object.assign(rim.shadow.camera, { left: -9.5, right: 9.5, top: 9.5, bottom: -9.5, near: 2, far: 45 });
+    rim.shadow.bias = -0.001;
+    rim.shadow.normalBias = 0.05;
+    const fill = new THREE.HemisphereLight('#8f9bd0', '#2a1a1c', 0.55);
+    const front = new THREE.DirectionalLight('#ffe8cf', 1.1); // cream bounce off the page, so the belly reads in the bank
+    front.position.set(2, -3, 10);
+    scene.add(key, key.target, rim, rim.target, fill, front);
+
+    page = pageShadow();
+    scene.add(page);
+
+    fire = new FireBreath(scene, {
+      count: small ? 1100 : 2000, rate: small ? 650 : 1100, size: 0.62, speed: 21, life: 0.95,
+      gain: 0.2, lightIntensity: 420, lightDistance: 26, additiveAlpha: true,
+    });
+    window.addEventListener('resize', resize);
+    resize();
   }
 
-  function updateBreath(d, dt) {
-    d.nextBreath -= dt;
-    if (d.nextBreath <= 0) {
-      breathe(d, 1.2 + Math.random() * 0.6);
-      d.nextBreath = (d.hover ? 12 : 14) + Math.random() * 10;
-    }
-    if (d.breathTime > 0) d.breathTime -= dt;
-    const target = d.breathTime > 0 ? 1 : 0;
-    d.breath += (target - d.breath) * Math.min(1, dt * 6);
-  }
+  const keyOffset = new THREE.Vector3(-13, 22, 17), rimOffset = new THREE.Vector3(9, 4, -20);
 
-  const sparkVel = new THREE.Vector3();
-  function emitEffects(d, dt) {
-    if (d.breath > 0.35 && d.breathTime > 0) {
-      fire.emit(d.mouthWorld, d.mouthDir, Math.min(1, d.breath) * (d.hover ? 1 : 0.7), dt);
-    }
-    if (d.isDownstroke || Math.random() < 0.3) {
-      for (const tip of d.wingTipsWorld) {
-        sparkVel.set((Math.random() - 0.5) * 0.4, -0.3 - Math.random() * 0.3, (Math.random() - 0.5) * 0.4);
-        sparkles.emit(tip, sparkVel, dt, d.pal.sparkle);
-      }
-    }
-    if (Math.random() < 0.5) {
-      sparkVel.set(0, -0.2, 0);
-      sparkles.emit(d.tailTipWorld, sparkVel, dt, d.pal.sparkle);
-    }
-  }
-
-  function step(dt) {
+  // Put everything where it belongs for the current time; no drawing.
+  function advance(dt) {
     time += dt;
-    for (const d of [heroL, heroR]) {
-      updateBreath(d, dt);
-      updateHero(d, dt);
-      d.update(dt);
-      emitEffects(d, dt);
+    const s = flight.sample(time);
+    model.root.position.copy(s.position);
+    model.root.quaternion.copy(s.quaternion);
+    pose.update(dt, s);
+    const u = model.wingUniforms;
+    if (u) {
+      if (u.uBillow) u.uBillow.value = pose.drive.billow;
+      if (u.uFlutter) u.uFlutter.value = pose.drive.flutter;
+      if (u.uTime) u.uTime.value = time;
     }
-    for (let i = 0; i < fliers.length; i++) {
-      const d = fliers[i];
-      updateFlier(d, dt, i);
-      const cur = fliers[i];
-      updateBreath(cur, dt);
-      cur.update(dt);
-      emitEffects(cur, dt);
+    key.target.position.copy(s.position);
+    key.position.copy(s.position).add(keyOffset);
+    rim.target.position.copy(s.position);
+    rim.position.copy(s.position).add(rimOffset);
+    // It falls a little way behind the dragon and only shows when it is near.
+    const near = flight.name === 'swoop' ? THREE.MathUtils.smoothstep(-s.position.distanceTo(camera.position), -70, -24) : 0;
+    page.visible = near > 0.01;
+    page.material.opacity = 0.5 * near;
+    page.quaternion.copy(camera.quaternion);
+    page.position.copy(s.position).addScaledVector(camera.getWorldDirection(breath), 4.5);
+    if (s.fire > 0.02) {
+      model.root.updateMatrixWorld(true);
+      model.mouth.getWorldPosition(mouth);
+      breath.set(1, -0.1, 0).applyQuaternion(model.mouth.getWorldQuaternion(q)).normalize();
+      fire.emit(mouth, breath, s.fire, dt, s.velocity);
     }
     fire.update(dt);
-    sparkles.update(dt);
-    sky.update(dt, time);
+    canvas.style.opacity = s.opacity.toFixed(3);
   }
 
-  function render() { composer.render(); }
-
-  // Adaptive quality: if frames are slow, drop resolution, then bloom.
-  let slowTime = 0, quality = 2;
-  function adapt(rawDt) {
-    if (quality === 0) return;
-    slowTime = rawDt > 0.034 ? slowTime + rawDt : Math.max(0, slowTime - rawDt * 0.5);
-    if (slowTime > 2) {
-      slowTime = 0;
-      quality--;
-      if (quality === 1) { renderer.setPixelRatio(1); composer.setPixelRatio(1); composer.setSize(W, H); }
-      if (quality === 0) { bloom.enabled = false; }
-    }
+  function draw() {
+    // Off-screen shadow work is wasted when the dragon is a speck.
+    key.castShadow = rim.castShadow = flight.state.position.distanceTo(camera.position) < 190;
+    renderer.render(scene, camera);
   }
 
-  let running = false, last = 0;
+  function begin(name, opts) {
+    flight = new Flight(name, camera, opts);
+    time = 0;
+    pose.reset();
+    canvas.style.zIndex = name === 'swoop' ? '50' : '-1';
+    canvas.style.display = 'block';
+    canvas.style.opacity = '0';
+    last = 0;
+    if (!manual) { cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); }
+  }
+
+  function end() {
+    flight = null;
+    cancelAnimationFrame(raf);
+    renderer.clear();
+    canvas.style.display = 'none';
+    if (queued) { queued = false; begin('flyby', { flip: Math.random() < 0.5 }); }
+  }
+
+  // If the device can't keep up, draw fewer pixels.
+  let slow = 0;
+  function adapt(ms) {
+    slow = ms > 26 ? slow + 1 : Math.max(0, slow - 0.5);
+    if (slow > 10 && ratio > 0.75) { slow = 0; ratio = Math.max(0.75, ratio * 0.75); resize(); }
+  }
+
   function frame(now) {
-    if (!running) return;
-    const raw = (now - last) / 1000 || 0.016;
-    const dt = Math.min(0.05, raw);
+    if (!flight || manual) return;
+    const ms = last ? now - last : 16;
     last = now;
-    if (raw < 0.5) adapt(raw);
-    step(dt);
-    render();
-    requestAnimationFrame(frame);
+    if (ms < 400) adapt(ms);
+    advance(Math.min(ms / 1000, 0.08)); // after a long stall, carry on instead of jumping
+    if (time >= flight.duration) { end(); return; }
+    draw();
+    raf = requestAnimationFrame(frame);
   }
-  function go() {
-    if (reduceMotion.matches) {
-      running = false;
-      step(0.016);
-      render();
-      return;
-    }
-    if (!running) {
-      running = true;
-      last = performance.now();
-      requestAnimationFrame(frame);
-    }
-  }
-  if (reduceMotion.addEventListener) reduceMotion.addEventListener('change', go);
-  window.addEventListener('scroll', () => { if (!running) { step(0); render(); } }, { passive: true });
 
-  // Test hook: drive the clock by hand.
-  window.__dragons3d = {
-    stop() { running = false; },
-    step(n = 1, dt = 1 / 30) { for (let i = 0; i < n; i++) step(dt); render(); },
-    roar: () => window.dragonsRoar(),
-    scene, camera, renderer, heroL, heroR, fliers,
-  };
-  go();
+  async function load() {
+    setup();
+    model = await loadDragon({ renderer, small });
+    model.root.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; } });
+    scene.add(model.root);
+    pose = new DragonPose(model.bones);
+    // Build shaders and upload textures before the first visible frame.
+    model.root.position.set(0, 0, -30);
+    key.target.position.copy(model.root.position);
+    key.position.copy(model.root.position).add(keyOffset);
+    await renderer.compileAsync(scene, camera);
+    document.body.prepend(canvas);
+    renderer.render(scene, camera);
+
+    window.dragonsRoar = () => {
+      if (reduce.matches) return;
+      if (flight) queued = flight.name === 'swoop'; else begin('flyby', { flip: Math.random() < 0.5 });
+    };
+    Object.assign(debug, {
+      ready: true, scene, camera, renderer, model, pose,
+      stop() { manual = true; cancelAnimationFrame(raf); },
+      step(dt = 1 / 60) { if (!flight) return; advance(dt); draw(); },
+      // Replays the flight from its start, so springs and fire are always the same.
+      seek(name, t, step = 1 / 60) {
+        this.stop();
+        if (!flight || flight.name !== name || time > t) { fire.age.fill(2); begin(name); pose.reset(); advance(0.0001); }
+        while (time + step <= t) advance(step);
+        if (t > time) advance(t - time);
+        draw();
+      },
+    });
+    if (!manual) begin('swoop');
+  }
+
+  function soon() {
+    const go = () => load().catch(() => { // no WebGL or no download: the page just works
+      if (canvas) canvas.remove();
+      window.dragonsRoar = noop;
+    });
+    if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 1500 }); else setTimeout(go, 200);
+  }
+  if (document.readyState === 'complete') soon(); else window.addEventListener('load', soon, { once: true });
 })();
