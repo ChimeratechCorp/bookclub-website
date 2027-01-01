@@ -600,10 +600,15 @@
       @media (prefers-reduced-motion: reduce) { .dragon-guard { animation: none; } }
       /* Animated dragons (dragons.js) */
       .hero > :not(.embers) { position: relative; z-index: 1; }
-      /* ===== READ A SAMPLE ===== */
-      .sample-btn { display: none; flex: none; width: 100%; margin-top: 18px; text-align: center; text-decoration: none; }
-      .sample-btn.show { display: block; }
-      #sampleNote { min-height: 18px; margin: 10px 0 0; font-size: 14px; font-style: italic; color: var(--muted); }
+      /* ===== SYNOPSIS ===== */
+      .synopsis { display: none; margin-top: 22px; text-align: left; }
+      .synopsis.show { display: block; }
+      .synopsis h3 { margin: 0 0 8px; padding-bottom: 6px; font: 600 16px var(--font-label); letter-spacing: 1px; text-align: center; border-bottom: 1px solid #C4904A; }
+      #synopsisText { margin: 0; font-size: 17px; line-height: 1.4; white-space: pre-line; user-select: text; }
+      #synopsisText.clamped { display: -webkit-box; -webkit-line-clamp: 8; -webkit-box-orient: vertical; overflow: hidden; }
+      #synopsisText.note { font-style: italic; color: var(--muted); text-align: center; }
+      .synopsis-more { display: block; margin: 8px auto 0; padding: 4px 10px; font: 600 12px var(--font-label); letter-spacing: 1px; text-transform: uppercase; cursor: pointer; color: var(--blood); background: none; border: 0; }
+      .synopsis-more[hidden] { display: none; }
         background: #F3E6D0; color: var(--ink); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6), 0 0 28px rgba(176, 48, 74, 0.35); overflow: hidden; }
     </style>
 
@@ -676,8 +681,11 @@
         <p id="imagePlaceholder">Spin the wheel to see the book cover here.</p>
         <img id="bookImage" src="" alt="">
       </div>
-      <a id="sampleBtn" class="sync-btn sample-btn" href="#" target="_blank" rel="noopener">Read a Sample</a>
-      <p id="sampleNote" aria-live="polite"></p>
+      <div id="synopsis" class="synopsis" aria-live="polite">
+        <h3>Synopsis</h3>
+        <p id="synopsisText"></p>
+        <button id="synopsisMore" class="synopsis-more" type="button" hidden>Read more</button>
+      </div>
     </div>
 
     </div><!-- /.main-row -->
@@ -1107,7 +1115,7 @@ The Catcher in the Rye`;
 
           // Load book cover
           loadBookImage(selectedBook.title);
-          findSample(selectedBook.title);
+          findSynopsis(selectedBook.title);
 
           const winnerColor = selectedBook.picker ? pickerColor(selectedBook.picker) : '#B0304A';
           if (window.confetti) confetti({
@@ -1462,84 +1470,103 @@ The Catcher in the Rye`;
         }
       }
 
-      // ===== READ A SAMPLE (Google Books preview) =====
-      // After a spin, look the book up on Google Books. If it has a preview,
-      // show a link that opens the sample on Google Books in a new tab.
-      let sampleRequestId = 0;
-      let currentSample = null;
-      const sampleBtn = document.getElementById('sampleBtn');
-      const sampleNote = document.getElementById('sampleNote');
+      // ===== SYNOPSIS =====
+      // After a spin, show the book's description. Open Library first (clean
+      // text), then Apple Books (covers newer releases). Both need no key.
+      // Only an exact title match counts, so we never show the wrong book.
+      let synopsisRequestId = 0;
+      const synopsisBox = document.getElementById('synopsis');
+      const synopsisText = document.getElementById('synopsisText');
+      const synopsisMore = document.getElementById('synopsisMore');
 
-      // Google's keyless Books API has no quota left, so find the book's
-      // ISBNs on Open Library, then ask Google's Dynamic Links lookup
-      // (keyless, loaded as a script) which editions have a preview.
-      function googlePreviewInfo(isbns) {
+      function normTitle(t) {
+        return String(t || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ' ').trim();
+      }
+
+      function titleMatches(found, wanted) {
+        const f = normTitle(found), w = normTitle(wanted);
+        return f === w || f.startsWith(w + ' ');
+      }
+
+      // HTML -> plain text, keeping paragraph breaks
+      function cleanText(html) {
+        const withBreaks = String(html).replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>/gi, '\n\n');
+        const doc = new DOMParser().parseFromString(withBreaks, 'text/html');
+        return doc.body.textContent
+          .replace(/\r/g, '')
+          .replace(/\(\[source\][^)]*\)/gi, '')      // Open Library source notes
+          .replace(/-{3,}[\s\S]*$/, '')              // Open Library "----- Also contained in" lists
+          .replace(/[ \t]+/g, ' ')
+          .replace(/\n{3,}/g, '\n\n')
+          .trim();
+      }
+
+      function jsonp(url) {
         return new Promise(resolve => {
-          const cb = '__gbs' + Date.now() + Math.floor(Math.random() * 1e6);
+          const cb = '__jsonp' + Date.now() + Math.floor(Math.random() * 1e6);
           const script = document.createElement('script');
           const done = data => { delete window[cb]; script.remove(); clearTimeout(timer); resolve(data); };
           const timer = setTimeout(() => done(null), 10000);
-          window[cb] = data => done(data || {});
+          window[cb] = data => done(data);
           script.onerror = () => done(null);
-          script.src = 'https://books.google.com/books?jscmd=viewapi&callback=' + cb +
-            '&bibkeys=' + isbns.map(i => 'ISBN:' + i).join(',');
+          script.src = url + '&callback=' + cb;
           document.head.appendChild(script);
         });
       }
 
-      // No preview: still link to the book's Google Books page, or a search
-      function showNoSample(title, infoUrl) {
-        sampleBtn.href = infoUrl ||
-          'https://www.google.com/search?tbm=bks&q=' + encodeURIComponent('intitle:"' + title + '"');
-        sampleBtn.textContent = infoUrl ? 'See it on Google Books' : 'Search Google Books';
-        sampleBtn.classList.add('show');
-        sampleNote.textContent = 'Google has no free sample for this one yet.';
-      }
-
-      async function findSample(title) {
-        const requestId = ++sampleRequestId;
-        currentSample = null;
-        sampleBtn.classList.remove('show');
-        sampleBtn.href = '#';
-        sampleNote.textContent = 'Looking for a sample...';
-        try {
-          const resp = await fetch('https://openlibrary.org/search.json?title=' + encodeURIComponent(title) +
-            '&limit=5&fields=title,isbn');
-          if (!resp.ok) throw new Error('Open Library ' + resp.status);
-          const data = await resp.json();
-          // English editions (978-0 / 978-1) first
-          const isbns = [...new Set((data.docs || []).flatMap(d => d.isbn || []))]
-            .filter(i => i.length === 13)
-            .sort((x, y) => (/^978[01]/.test(y) ? 1 : 0) - (/^978[01]/.test(x) ? 1 : 0))
-            .slice(0, 80);
-          if (requestId !== sampleRequestId) return;
-          if (!isbns.length) { showNoSample(title, null); return; }
-
-          const info = await googlePreviewInfo(isbns);
-          if (requestId !== sampleRequestId) return;
-          if (!info) throw new Error('Google Books lookup failed');
-          const pick = isbns.map(i => info['ISBN:' + i])
-            .find(v => v && v.preview && v.preview !== 'noview');
-          const id = pick && (pick.preview_url.match(/[?&]id=([^&]+)/) || [])[1];
-          if (!id) {
-            const known = isbns.map(i => info['ISBN:' + i]).find(v => v && v.info_url);
-            showNoSample(title, known && known.info_url);
-            return;
-          }
-
-          currentSample = { id, title, link: pick.preview_url };
-          sampleBtn.href = pick.preview_url;
-          sampleBtn.textContent = 'Read a Sample';
-          sampleBtn.classList.add('show');
-          sampleNote.textContent = '';
-        } catch (error) {
-          if (requestId !== sampleRequestId) return;
-          console.error('Unable to find sample:', title, error);
-          sampleNote.textContent = 'Couldn\'t reach Google Books for a sample.';
+      async function openLibrarySynopsis(title) {
+        const resp = await fetch('https://openlibrary.org/search.json?title=' + encodeURIComponent(title) +
+          '&limit=10&fields=key,title,author_name');
+        if (!resp.ok) return null;
+        const docs = ((await resp.json()).docs || []).filter(d => titleMatches(d.title, title)).slice(0, 3);
+        for (const doc of docs) {
+          const work = await (await fetch('https://openlibrary.org' + doc.key + '.json')).json();
+          const d = work.description;
+          const text = typeof d === 'string' ? d : d && d.value;
+          if (text && text.length > 40) return cleanText(text);
         }
+        return null;
       }
 
-      sampleBtn.addEventListener('click', e => { if (sampleBtn.getAttribute('href') === '#') e.preventDefault(); });
+      async function appleBooksSynopsis(title) {
+        const data = await jsonp('https://itunes.apple.com/search?media=ebook&entity=ebook&limit=15&country=us&term=' +
+          encodeURIComponent(title));
+        const hit = ((data && data.results) || []).find(r => titleMatches(r.trackName, title) && r.description);
+        return hit ? cleanText(hit.description) : null;
+      }
+
+      async function findSynopsis(title) {
+        const requestId = ++synopsisRequestId;
+        synopsisBox.classList.add('show');
+        synopsisText.className = 'note';
+        synopsisText.textContent = 'Looking for a synopsis...';
+        synopsisMore.hidden = true;
+
+        let text = null;
+        try { text = await openLibrarySynopsis(title); } catch (e) { console.error('Open Library synopsis:', e); }
+        if (!text) {
+          try { text = await appleBooksSynopsis(title); } catch (e) { console.error('Apple Books synopsis:', e); }
+        }
+        if (requestId !== synopsisRequestId) return;
+
+        if (!text) {
+          synopsisText.className = 'note';
+          synopsisText.textContent = 'No synopsis found for this one.';
+          return;
+        }
+        synopsisText.className = 'clamped';
+        synopsisText.textContent = text;
+        // Only offer "Read more" when the text is actually cut off
+        requestAnimationFrame(() => {
+          synopsisMore.hidden = synopsisText.scrollHeight <= synopsisText.clientHeight + 2;
+          synopsisMore.textContent = 'Read more';
+        });
+      }
+
+      synopsisMore.addEventListener('click', () => {
+        const open = synopsisText.classList.toggle('clamped');
+        synopsisMore.textContent = open ? 'Read more' : 'Show less';
+      });
 
       // ===== INIT =====
       loadBooks();
