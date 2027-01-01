@@ -613,6 +613,7 @@
       .sample-head a, .sample-close { font: 600 13px var(--font-label); letter-spacing: 1px; text-transform: uppercase; color: #EBC788; }
       .sample-close { padding: 6px 12px; cursor: pointer; background: transparent; border: 1px solid #C4904A; border-radius: 5px; }
       .sample-close:hover { background: #C4904A; color: #150E1D; }
+      .sample-hint { margin: 0; padding: 6px 14px; font: italic 15px var(--font-body); color: var(--ink-soft); background: #E6CFB4; border-bottom: 1px solid rgba(196, 144, 74, 0.6); }
       .sample-frame { flex: 1; width: 100%; border: 0; background: #fff; }
     </style>
 
@@ -698,6 +699,7 @@
         <a id="sampleLink" href="#" target="_blank" rel="noopener">Open in Google Books</a>
         <button id="sampleClose" class="sample-close" type="button">Close</button>
       </div>
+      <p class="sample-hint">Google only shows part of each book. When you reach a page saying it's unavailable, that's the end of the free sample.</p>
       <iframe id="sampleFrame" class="sample-frame" title="Book sample" allowfullscreen></iframe>
     </dialog>
 
