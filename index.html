@@ -609,7 +609,10 @@
       .sample-dialog[open] { display: flex; flex-direction: column; }
       .sample-dialog::backdrop { background: rgba(21, 14, 29, 0.75); }
       .sample-head { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: linear-gradient(180deg, #2A1D38, #150E1D); color: #F3E6D0; border-bottom: 3px solid #C4904A; }
-      .sample-title { flex: 1; margin: 0; font: 600 18px var(--font-label); letter-spacing: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .sample-title { flex: 1; min-width: 0; margin: 0; font: 600 18px var(--font-label); letter-spacing: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .sample-more { padding: 6px 12px; border-radius: 5px; text-decoration: none; background: #B0304A; border: 1px solid #EBC788; color: #FBE7B5 !important; }
+      .sample-more:hover { background: #D2445F; }
+      @media (max-width: 560px) { .sample-head { flex-wrap: wrap; } .sample-title { flex-basis: 100%; } }
       .sample-head a, .sample-close { font: 600 13px var(--font-label); letter-spacing: 1px; text-transform: uppercase; color: #EBC788; }
       .sample-close { padding: 6px 12px; cursor: pointer; background: transparent; border: 1px solid #C4904A; border-radius: 5px; }
       .sample-close:hover { background: #C4904A; color: #150E1D; }
@@ -696,10 +699,10 @@
     <dialog id="sampleDialog" class="sample-dialog" aria-labelledby="sampleTitle">
       <div class="sample-head">
         <h2 id="sampleTitle" class="sample-title"></h2>
-        <a id="sampleLink" href="#" target="_blank" rel="noopener">Open in Google Books</a>
+        <a id="sampleLink" class="sample-more" href="#" target="_blank" rel="noopener">Keep reading on Google Books</a>
         <button id="sampleClose" class="sample-close" type="button">Close</button>
       </div>
-      <p class="sample-hint">Google only shows part of each book. When you reach a page saying it's unavailable, that's the end of the free sample.</p>
+      <p class="sample-hint">Google shows only part of each book here. If it stops with "unavailable", tap <strong>Keep reading on Google Books</strong> for the rest of the free sample.</p>
       <iframe id="sampleFrame" class="sample-frame" title="Book sample" allowfullscreen></iframe>
     </dialog>
 
