@@ -601,23 +601,10 @@
       /* Animated dragons (dragons.js) */
       .hero > :not(.embers) { position: relative; z-index: 1; }
       /* ===== READ A SAMPLE ===== */
-      .sample-btn { display: none; flex: none; width: 100%; margin-top: 18px; }
+      .sample-btn { display: none; flex: none; width: 100%; margin-top: 18px; text-align: center; text-decoration: none; }
       .sample-btn.show { display: block; }
       #sampleNote { min-height: 18px; margin: 10px 0 0; font-size: 14px; font-style: italic; color: var(--muted); }
-      .sample-dialog { width: min(900px, 94vw); height: min(86vh, 1100px); padding: 0; border: 1px solid #C4904A; border-radius: 14px 14px 6px 6px;
         background: #F3E6D0; color: var(--ink); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6), 0 0 28px rgba(176, 48, 74, 0.35); overflow: hidden; }
-      .sample-dialog[open] { display: flex; flex-direction: column; }
-      .sample-dialog::backdrop { background: rgba(21, 14, 29, 0.75); }
-      .sample-head { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: linear-gradient(180deg, #2A1D38, #150E1D); color: #F3E6D0; border-bottom: 3px solid #C4904A; }
-      .sample-title { flex: 1; min-width: 0; margin: 0; font: 600 18px var(--font-label); letter-spacing: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .sample-more { padding: 6px 12px; border-radius: 5px; text-decoration: none; background: #B0304A; border: 1px solid #EBC788; color: #FBE7B5 !important; }
-      .sample-more:hover { background: #D2445F; }
-      @media (max-width: 560px) { .sample-head { flex-wrap: wrap; } .sample-title { flex-basis: 100%; } }
-      .sample-head a, .sample-close { font: 600 13px var(--font-label); letter-spacing: 1px; text-transform: uppercase; color: #EBC788; }
-      .sample-close { padding: 6px 12px; cursor: pointer; background: transparent; border: 1px solid #C4904A; border-radius: 5px; }
-      .sample-close:hover { background: #C4904A; color: #150E1D; }
-      .sample-hint { margin: 0; padding: 6px 14px; font: italic 15px var(--font-body); color: var(--ink-soft); background: #E6CFB4; border-bottom: 1px solid rgba(196, 144, 74, 0.6); }
-      .sample-frame { flex: 1; width: 100%; border: 0; background: #fff; }
     </style>
 
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
@@ -689,22 +676,12 @@
         <p id="imagePlaceholder">Spin the wheel to see the book cover here.</p>
         <img id="bookImage" src="" alt="">
       </div>
-      <button id="sampleBtn" class="sync-btn sample-btn" type="button">Read a Sample</button>
+      <a id="sampleBtn" class="sync-btn sample-btn" href="#" target="_blank" rel="noopener">Read a Sample</a>
       <p id="sampleNote" aria-live="polite"></p>
     </div>
 
     </div><!-- /.main-row -->
 
-    <!-- Google Books preview of the picked book -->
-    <dialog id="sampleDialog" class="sample-dialog" aria-labelledby="sampleTitle">
-      <div class="sample-head">
-        <h2 id="sampleTitle" class="sample-title"></h2>
-        <a id="sampleLink" class="sample-more" href="#" target="_blank" rel="noopener">Keep reading on Google Books</a>
-        <button id="sampleClose" class="sample-close" type="button">Close</button>
-      </div>
-      <p class="sample-hint">Google shows only part of each book here. If it stops with "unavailable", tap <strong>Keep reading on Google Books</strong> for the rest of the free sample.</p>
-      <iframe id="sampleFrame" class="sample-frame" title="Book sample" allowfullscreen></iframe>
-    </dialog>
 
     <script>
       // ===== CONFIGURATION =====
@@ -1486,14 +1463,12 @@ The Catcher in the Rye`;
       }
 
       // ===== READ A SAMPLE (Google Books preview) =====
-      // After a spin, look the book up on Google Books. If Google lets the
-      // preview be embedded, show a button that opens it in a pop-up.
+      // After a spin, look the book up on Google Books. If it has a preview,
+      // show a link that opens the sample on Google Books in a new tab.
       let sampleRequestId = 0;
       let currentSample = null;
       const sampleBtn = document.getElementById('sampleBtn');
       const sampleNote = document.getElementById('sampleNote');
-      const sampleDialog = document.getElementById('sampleDialog');
-      const sampleFrame = document.getElementById('sampleFrame');
 
       // Google's keyless Books API has no quota left, so find the book's
       // ISBNs on Open Library, then ask Google's Dynamic Links lookup
@@ -1516,6 +1491,7 @@ The Catcher in the Rye`;
         const requestId = ++sampleRequestId;
         currentSample = null;
         sampleBtn.classList.remove('show');
+        sampleBtn.href = '#';
         sampleNote.textContent = 'Looking for a sample...';
         try {
           const resp = await fetch('https://openlibrary.org/search.json?title=' + encodeURIComponent(title) +
@@ -1534,11 +1510,12 @@ The Catcher in the Rye`;
           if (requestId !== sampleRequestId) return;
           if (!info) throw new Error('Google Books lookup failed');
           const pick = isbns.map(i => info['ISBN:' + i])
-            .find(v => v && v.embeddable && v.preview && v.preview !== 'noview');
+            .find(v => v && v.preview && v.preview !== 'noview');
           const id = pick && (pick.preview_url.match(/[?&]id=([^&]+)/) || [])[1];
           if (!id) { sampleNote.textContent = 'No free sample for this one.'; return; }
 
           currentSample = { id, title, link: pick.preview_url };
+          sampleBtn.href = pick.preview_url;
           sampleBtn.classList.add('show');
           sampleNote.textContent = '';
         } catch (error) {
@@ -1548,18 +1525,7 @@ The Catcher in the Rye`;
         }
       }
 
-      sampleBtn.addEventListener('click', () => {
-        if (!currentSample) return;
-        document.getElementById('sampleTitle').textContent = currentSample.title;
-        document.getElementById('sampleLink').href = currentSample.link ||
-          'https://books.google.com/books?id=' + encodeURIComponent(currentSample.id);
-        sampleFrame.src = 'https://books.google.com/books?id=' + encodeURIComponent(currentSample.id) +
-          '&printsec=frontcover&output=embed';
-        sampleDialog.showModal();
-      });
-      document.getElementById('sampleClose').addEventListener('click', () => sampleDialog.close());
-      sampleDialog.addEventListener('click', e => { if (e.target === sampleDialog) sampleDialog.close(); });
-      sampleDialog.addEventListener('close', () => { sampleFrame.src = 'about:blank'; });
+      sampleBtn.addEventListener('click', e => { if (!currentSample) e.preventDefault(); });
 
       // ===== INIT =====
       loadBooks();
