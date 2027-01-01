@@ -1490,8 +1490,21 @@ The Catcher in the Rye`;
       const sampleDialog = document.getElementById('sampleDialog');
       const sampleFrame = document.getElementById('sampleFrame');
 
-      function normTitle(t) {
-        return t.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ' ').trim();
+      // Google's keyless Books API has no quota left, so find the book's
+      // ISBNs on Open Library, then ask Google's Dynamic Links lookup
+      // (keyless, loaded as a script) which editions have a preview.
+      function googlePreviewInfo(isbns) {
+        return new Promise(resolve => {
+          const cb = '__gbs' + Date.now() + Math.floor(Math.random() * 1e6);
+          const script = document.createElement('script');
+          const done = data => { delete window[cb]; script.remove(); clearTimeout(timer); resolve(data); };
+          const timer = setTimeout(() => done(null), 10000);
+          window[cb] = data => done(data || {});
+          script.onerror = () => done(null);
+          script.src = 'https://books.google.com/books?jscmd=viewapi&callback=' + cb +
+            '&bibkeys=' + isbns.map(i => 'ISBN:' + i).join(',');
+          document.head.appendChild(script);
+        });
       }
 
       async function findSample(title) {
@@ -1500,24 +1513,27 @@ The Catcher in the Rye`;
         sampleBtn.classList.remove('show');
         sampleNote.textContent = 'Looking for a sample...';
         try {
-          const url = 'https://www.googleapis.com/books/v1/volumes?q=' +
-            encodeURIComponent('intitle:' + title) + '&maxResults=20&printType=books' +
-            '&fields=items(id,volumeInfo/title,volumeInfo/previewLink,accessInfo/embeddable,accessInfo/viewability)';
-          const resp = await fetch(url);
-          if (!resp.ok) throw new Error('Google Books ' + resp.status);
+          const resp = await fetch('https://openlibrary.org/search.json?title=' + encodeURIComponent(title) +
+            '&limit=5&fields=title,isbn');
+          if (!resp.ok) throw new Error('Open Library ' + resp.status);
           const data = await resp.json();
+          // English editions (978-0 / 978-1) first
+          const isbns = [...new Set((data.docs || []).flatMap(d => d.isbn || []))]
+            .filter(i => i.length === 13)
+            .sort((x, y) => (/^978[01]/.test(y) ? 1 : 0) - (/^978[01]/.test(x) ? 1 : 0))
+            .slice(0, 80);
           if (requestId !== sampleRequestId) return;
-          const want = normTitle(title);
-          const readable = (data.items || []).filter(v => v.accessInfo && v.accessInfo.embeddable &&
-            v.accessInfo.viewability && v.accessInfo.viewability !== 'NO_PAGES');
-          // Prefer an exact title match, then one that starts with the title
-          const pick = readable.find(v => normTitle(v.volumeInfo.title || '') === want) ||
-            readable.find(v => normTitle(v.volumeInfo.title || '').startsWith(want));
-          if (!pick) {
-            sampleNote.textContent = 'No free sample for this one.';
-            return;
-          }
-          currentSample = { id: pick.id, title: pick.volumeInfo.title || title, link: pick.volumeInfo.previewLink };
+          if (!isbns.length) { sampleNote.textContent = 'No free sample for this one.'; return; }
+
+          const info = await googlePreviewInfo(isbns);
+          if (requestId !== sampleRequestId) return;
+          if (!info) throw new Error('Google Books lookup failed');
+          const pick = isbns.map(i => info['ISBN:' + i])
+            .find(v => v && v.embeddable && v.preview && v.preview !== 'noview');
+          const id = pick && (pick.preview_url.match(/[?&]id=([^&]+)/) || [])[1];
+          if (!id) { sampleNote.textContent = 'No free sample for this one.'; return; }
+
+          currentSample = { id, title, link: pick.preview_url };
           sampleBtn.classList.add('show');
           sampleNote.textContent = '';
         } catch (error) {
