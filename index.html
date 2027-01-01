@@ -600,6 +600,20 @@
       @media (prefers-reduced-motion: reduce) { .dragon-guard { animation: none; } }
       /* Animated dragons (dragons.js) */
       .hero > :not(.embers) { position: relative; z-index: 1; }
+      /* ===== READ A SAMPLE ===== */
+      .sample-btn { display: none; flex: none; width: 100%; margin-top: 18px; }
+      .sample-btn.show { display: block; }
+      #sampleNote { min-height: 18px; margin: 10px 0 0; font-size: 14px; font-style: italic; color: var(--muted); }
+      .sample-dialog { width: min(900px, 94vw); height: min(86vh, 1100px); padding: 0; border: 1px solid #C4904A; border-radius: 14px 14px 6px 6px;
+        background: #F3E6D0; color: var(--ink); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6), 0 0 28px rgba(176, 48, 74, 0.35); overflow: hidden; }
+      .sample-dialog[open] { display: flex; flex-direction: column; }
+      .sample-dialog::backdrop { background: rgba(21, 14, 29, 0.75); }
+      .sample-head { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: linear-gradient(180deg, #2A1D38, #150E1D); color: #F3E6D0; border-bottom: 3px solid #C4904A; }
+      .sample-title { flex: 1; margin: 0; font: 600 18px var(--font-label); letter-spacing: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .sample-head a, .sample-close { font: 600 13px var(--font-label); letter-spacing: 1px; text-transform: uppercase; color: #EBC788; }
+      .sample-close { padding: 6px 12px; cursor: pointer; background: transparent; border: 1px solid #C4904A; border-radius: 5px; }
+      .sample-close:hover { background: #C4904A; color: #150E1D; }
+      .sample-frame { flex: 1; width: 100%; border: 0; background: #fff; }
     </style>
 
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
@@ -671,9 +685,21 @@
         <p id="imagePlaceholder">Spin the wheel to see the book cover here.</p>
         <img id="bookImage" src="" alt="">
       </div>
+      <button id="sampleBtn" class="sync-btn sample-btn" type="button">Read a Sample</button>
+      <p id="sampleNote" aria-live="polite"></p>
     </div>
 
     </div><!-- /.main-row -->
+
+    <!-- Google Books preview of the picked book -->
+    <dialog id="sampleDialog" class="sample-dialog" aria-labelledby="sampleTitle">
+      <div class="sample-head">
+        <h2 id="sampleTitle" class="sample-title"></h2>
+        <a id="sampleLink" href="#" target="_blank" rel="noopener">Open in Google Books</a>
+        <button id="sampleClose" class="sample-close" type="button">Close</button>
+      </div>
+      <iframe id="sampleFrame" class="sample-frame" title="Book sample" allowfullscreen></iframe>
+    </dialog>
 
     <script>
       // ===== CONFIGURATION =====
@@ -1099,6 +1125,7 @@ The Catcher in the Rye`;
 
           // Load book cover
           loadBookImage(selectedBook.title);
+          findSample(selectedBook.title);
 
           const winnerColor = selectedBook.picker ? pickerColor(selectedBook.picker) : '#B0304A';
           if (window.confetti) confetti({
@@ -1453,6 +1480,66 @@ The Catcher in the Rye`;
         }
       }
 
+      // ===== READ A SAMPLE (Google Books preview) =====
+      // After a spin, look the book up on Google Books. If Google lets the
+      // preview be embedded, show a button that opens it in a pop-up.
+      let sampleRequestId = 0;
+      let currentSample = null;
+      const sampleBtn = document.getElementById('sampleBtn');
+      const sampleNote = document.getElementById('sampleNote');
+      const sampleDialog = document.getElementById('sampleDialog');
+      const sampleFrame = document.getElementById('sampleFrame');
+
+      function normTitle(t) {
+        return t.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ' ').trim();
+      }
+
+      async function findSample(title) {
+        const requestId = ++sampleRequestId;
+        currentSample = null;
+        sampleBtn.classList.remove('show');
+        sampleNote.textContent = 'Looking for a sample...';
+        try {
+          const url = 'https://www.googleapis.com/books/v1/volumes?q=' +
+            encodeURIComponent('intitle:' + title) + '&maxResults=20&printType=books' +
+            '&fields=items(id,volumeInfo/title,volumeInfo/previewLink,accessInfo/embeddable,accessInfo/viewability)';
+          const resp = await fetch(url);
+          if (!resp.ok) throw new Error('Google Books ' + resp.status);
+          const data = await resp.json();
+          if (requestId !== sampleRequestId) return;
+          const want = normTitle(title);
+          const readable = (data.items || []).filter(v => v.accessInfo && v.accessInfo.embeddable &&
+            v.accessInfo.viewability && v.accessInfo.viewability !== 'NO_PAGES');
+          // Prefer an exact title match, then one that starts with the title
+          const pick = readable.find(v => normTitle(v.volumeInfo.title || '') === want) ||
+            readable.find(v => normTitle(v.volumeInfo.title || '').startsWith(want));
+          if (!pick) {
+            sampleNote.textContent = 'No free sample for this one.';
+            return;
+          }
+          currentSample = { id: pick.id, title: pick.volumeInfo.title || title, link: pick.volumeInfo.previewLink };
+          sampleBtn.classList.add('show');
+          sampleNote.textContent = '';
+        } catch (error) {
+          if (requestId !== sampleRequestId) return;
+          console.error('Unable to find sample:', title, error);
+          sampleNote.textContent = 'Couldn\'t reach Google Books for a sample.';
+        }
+      }
+
+      sampleBtn.addEventListener('click', () => {
+        if (!currentSample) return;
+        document.getElementById('sampleTitle').textContent = currentSample.title;
+        document.getElementById('sampleLink').href = currentSample.link ||
+          'https://books.google.com/books?id=' + encodeURIComponent(currentSample.id);
+        sampleFrame.src = 'https://books.google.com/books?id=' + encodeURIComponent(currentSample.id) +
+          '&printsec=frontcover&output=embed';
+        sampleDialog.showModal();
+      });
+      document.getElementById('sampleClose').addEventListener('click', () => sampleDialog.close());
+      sampleDialog.addEventListener('click', e => { if (e.target === sampleDialog) sampleDialog.close(); });
+      sampleDialog.addEventListener('close', () => { sampleFrame.src = 'about:blank'; });
+
       // ===== INIT =====
       loadBooks();
       drawWheel();
@@ -1465,7 +1552,9 @@ The Catcher in the Rye`;
         ]).then(() => { if (!isSpinning) drawWheel(); }).catch(() => {});
       }
     </script>
-    <script src="dragons.js" defer></script>
+    <!-- 3D swooping dragon: turned off for now. Its code (dragons.js, tools/dragons)
+         and model (dragon/) are still here. To bring it back, uncomment the line below. -->
+    <!-- <script src="dragons.js" defer></script> -->
     <footer class="credit"><a href="https://www.vecteezy.com/free-vector/dragon-silhouette" target="_blank" rel="noopener">Dragon Silhouette Vectors by Vecteezy</a></footer>
   </body>
 </html>
