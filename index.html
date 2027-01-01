@@ -6,356 +6,196 @@
     <title>Project Bookclub</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Cinzel:wght@500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
     <style>
+      /* ===== TOKENS ===== */
       :root {
-        --ink: #150E1D;
-        --ink-soft: #2A1D38;
-        --bone: #F3E6D0;
-        --bone-deep: #E6CFB4;
-        --blood: #B0304A;
-        --blood-dark: #7A1F35;
-        --gold: #C4904A;
-        --gold-light: #EBC788;
-        --muted: #7B6380;
-        --font-display: 'Cinzel Decorative', 'Cinzel', Georgia, serif;
-        --font-label: 'Cinzel', Georgia, serif;
+        /* Palette: one dark neutral, one muted brass accent, high-contrast bone text */
+        --c-bg: #1A1620;          /* page; matches the dragon's fog colour */
+        --c-field: #231E2A;       /* inputs only */
+        --c-line: #3B3442;        /* hairlines */
+        --c-text: #F1E9DC;
+        --c-text-dim: #B4A99B;
+        --c-accent: #C29A5E;
+        --c-accent-strong: #D8B47A;
+        --c-on-accent: #1A1620;
+
+        /* Type */
+        --font-display: 'Cinzel', Georgia, serif;
         --font-body: 'Cormorant Garamond', Georgia, serif;
+        --fs-xs: 0.8125rem;   /* 13 */
+        --fs-sm: 0.9375rem;   /* 15 */
+        --fs-md: 1.125rem;    /* 18 */
+        --fs-lg: 1.375rem;    /* 22 */
+        --fs-xl: clamp(1.75rem, 3.6vw, 2.5rem);
+        --fs-2xl: clamp(2.5rem, 7vw, 4.5rem);
+        --lh-tight: 1.1;
+        --lh-body: 1.45;
+        --track-caps: 0.14em;
+
+        /* Spacing */
+        --s-1: 4px;
+        --s-2: 8px;
+        --s-3: 12px;
+        --s-4: 16px;
+        --s-5: 24px;
+        --s-6: 32px;
+        --s-7: 48px;
+        --s-8: 72px;
+
+        --radius: 3px;
+        --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
       }
 
-      * {
-        box-sizing: border-box;
-      }
+      * { box-sizing: border-box; }
+
+      html, body { overflow-x: clip; }
 
       body {
         margin: 0;
         min-height: 100vh;
         font-family: var(--font-body);
-        color: var(--ink);
-        background-color: var(--ink);
+        font-size: var(--fs-md);
+        line-height: var(--lh-body);
+        color: var(--c-text);
+        background: var(--c-bg);
         user-select: none;
-        overflow-x: hidden;
       }
 
-      /* Faint film grain to match the banner */
-      body::before {
-        content: "";
-        position: fixed;
-        inset: 0;
-        pointer-events: none;
-        opacity: 0.07;
-        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-        z-index: 0;
-      }
+      a { color: var(--c-accent-strong); text-underline-offset: 3px; }
+      a:hover { color: var(--c-text); }
 
-      /* ===== HERO BANNER ===== */
-      .hero {
-        position: relative;
-        width: 100%;
-      }
+      :focus-visible { outline: 2px solid var(--c-accent-strong); outline-offset: 2px; }
 
-      .hero img {
-        width: 100%;
-        max-height: 340px;
-        object-fit: cover;
-        display: block;
-        -webkit-mask-image: linear-gradient(to bottom, #000 65%, transparent);
-        mask-image: linear-gradient(to bottom, #000 65%, transparent);
-      }
-
-      /* ===== LAYOUT ===== */
-      .main-row {
-        position: relative;
-        z-index: 1;
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        align-items: flex-start;
-        gap: 28px;
-        max-width: 1400px;
-        margin: 0 auto;
-        padding: 10px 16px 48px;
-      }
-
-      /* ===== PAPER PANELS ===== */
-      .panel {
-        position: relative;
-        width: 100%;
-        padding: 22px;
-        background-color: var(--bone);
-        background-image: linear-gradient(160deg, #FAF0E0 0%, var(--bone) 45%, #E9D3BA 100%);
-        border-radius: 6px;
-        box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55), inset 0 0 40px rgba(150, 80, 70, 0.16);
-      }
-
-      .panel-title {
-        margin: 0 0 14px;
+      .eyebrow,
+      .label {
+        margin: 0;
         font-family: var(--font-display);
-        font-size: 20px;
-        font-weight: normal;
-        letter-spacing: 1px;
+        font-size: var(--fs-xs);
+        font-weight: 600;
+        letter-spacing: var(--track-caps);
         text-transform: uppercase;
-        color: var(--ink);
-        border-bottom: 2px solid var(--blood);
-        padding-bottom: 6px;
+        color: var(--c-accent);
       }
 
-      .controls-container {
-        flex: 1 1 300px;
-        max-width: 360px;
+      /* ===== MASTHEAD ===== */
+      .masthead {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: var(--s-7) var(--s-5) var(--s-6);
       }
 
-      .image-container {
-        flex: 1 1 260px;
-        max-width: 320px;
-        text-align: center;
-      }
-
-      /* ===== BANNER ===== */
-      .banner {
-        margin: -22px -22px 18px;
-        padding: 16px 14px 14px;
-        background: var(--ink);
-        color: var(--bone);
-        text-align: center;
-        border-radius: 6px 6px 0 0;
-        border-bottom: 3px solid var(--blood);
+      .title {
+        margin: var(--s-1) 0 var(--s-2);
         font-family: var(--font-display);
-        font-size: 22px;
-        letter-spacing: 2px;
-      }
-
-      .banner-sub {
-        display: block;
-        margin-top: 4px;
-        font-family: var(--font-body);
-        font-size: 13px;
-        letter-spacing: 0;
-      }
-
-      .banner a {
-        color: var(--gold-light);
-        text-decoration: none;
-        border-bottom: 1px dotted var(--gold-light);
-      }
-
-      .banner a:hover {
-        color: #ffffff;
-        border-bottom-color: #ffffff;
+        font-size: var(--fs-2xl);
+        font-weight: 600;
+        line-height: var(--lh-tight);
+        letter-spacing: 0.01em;
       }
 
       .byline {
-        margin: -8px 0 14px;
-        font-size: 13px;
+        margin: 0;
+        font-size: var(--fs-md);
         font-style: italic;
-        color: var(--muted);
-        text-align: center;
+        color: var(--c-text-dim);
       }
 
-      label {
-        display: block;
-        font-family: var(--font-label);
-        font-size: 15px;
-        letter-spacing: 1px;
-        text-transform: uppercase;
-        color: var(--ink);
+      /* ===== LAYOUT ===== */
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 320px;
+        gap: var(--s-7);
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 0 var(--s-5) var(--s-8);
       }
 
-      .hint {
-        margin: 2px 0 0;
-        font-size: 12px;
-        color: var(--muted);
-      }
-
-      textarea {
-        width: 100%;
-        margin: 8px 0 18px;
-        padding: 12px;
-        font-family: var(--font-body);
-        font-size: 15px;
-        line-height: 1.5;
-        border: 1px solid rgba(21, 14, 29, 0.45);
-        border-radius: 4px;
-        resize: vertical;
-        background-color: #FCF3E6;
-        color: var(--ink);
-        box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.12);
-      }
-
-      textarea:focus {
-        outline: 2px solid var(--gold);
-        outline-offset: 1px;
-      }
-
-      /* ===== BUTTONS ===== */
-      #spinBtn {
-        width: 100%;
-        margin-bottom: 10px;
-        padding: 14px 20px;
-        font-family: var(--font-display);
-        font-size: 22px;
-        letter-spacing: 2px;
-        text-transform: uppercase;
-        cursor: pointer;
-        color: var(--bone);
-        background: linear-gradient(180deg, #B02E4A 0%, var(--blood) 55%, var(--blood-dark) 100%);
-        border: 1px solid #3E0A1C;
-        border-radius: 5px;
-        box-shadow: 0 4px 0 #3E0A1C, 0 8px 18px rgba(0, 0, 0, 0.35);
-        transition: transform 0.1s, box-shadow 0.1s, filter 0.2s;
-      }
-
-      #spinBtn small {
-        display: block;
-        font-family: var(--font-body);
-        font-size: 11px;
-        letter-spacing: 0.5px;
-        text-transform: none;
-        opacity: 0.8;
-      }
-
-      #spinBtn:hover {
-        filter: brightness(1.1);
-      }
-
-      #spinBtn:active,
-      #spinBtn.charging {
-        transform: translateY(3px);
-        box-shadow: 0 1px 0 #3E0A1C, 0 4px 10px rgba(0, 0, 0, 0.35);
-      }
-
-      #spinBtn.charging {
-        animation: charge-pulse 0.5s ease-in-out infinite alternate;
-      }
-
-      @keyframes charge-pulse {
-        from { filter: brightness(1); }
-        to   { filter: brightness(1.35); }
-      }
-
-      #spinBtn:disabled {
-        cursor: not-allowed;
-        opacity: 0.55;
-      }
-
-      .sync-buttons {
-        display: flex;
-        gap: 8px;
-        margin-top: 8px;
-      }
-
-      .sync-btn {
-        flex: 1;
-        padding: 10px 8px;
-        font-family: var(--font-label);
-        font-size: 14px;
-        letter-spacing: 0.5px;
-        text-transform: uppercase;
-        cursor: pointer;
-        color: var(--ink);
-        background: transparent;
-        border: 2px solid var(--ink);
-        border-radius: 5px;
-        transition: background-color 0.2s, color 0.2s;
-      }
-
-      .sync-btn:hover {
-        background-color: var(--ink);
-        color: var(--bone);
-      }
-
-      .sync-btn:disabled {
-        opacity: 0.5;
-        cursor: not-allowed;
-      }
-
-      #syncStatus {
-        min-height: 20px;
-        margin-top: 6px;
-        font-size: 12px;
-        color: var(--muted);
-        text-align: center;
-      }
-
-      /* ===== STATS ===== */
-      .stats-container {
-        margin-top: 14px;
-        padding: 12px 14px;
-        font-size: 13px;
-        background: rgba(255, 255, 255, 0.35);
-        border: 1px dashed rgba(21, 14, 29, 0.4);
-        border-radius: 4px;
-      }
-
-      .stats-container h3 {
-        margin: 0 0 6px;
-        font-family: var(--font-display);
-        font-size: 14px;
-        font-weight: normal;
-        letter-spacing: 1px;
-        text-transform: uppercase;
-      }
-
-      .stat-row {
-        display: flex;
-        justify-content: space-between;
-        gap: 10px;
-        padding: 3px 0;
-        border-bottom: 1px dotted rgba(21, 14, 29, 0.25);
-      }
-
-      .stat-row:last-child {
-        border-bottom: none;
-      }
-
-      .stat-row span:last-child {
-        font-weight: 600;
-        text-align: right;
-      }
-
-      /* ===== WHEEL ===== */
-      .wheel-container {
-        flex: 1 1 500px;
-        max-width: 560px;
+      /* ===== STAGE: current pick + wheel ===== */
+      .stage {
         display: flex;
         flex-direction: column;
         align-items: center;
+        gap: var(--s-5);
       }
 
+      .now {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--s-5);
+        width: 100%;
+        max-width: 620px;
+        padding-bottom: var(--s-4);
+        border-bottom: 1px solid var(--c-line);
+      }
+
+      .now-text { min-width: 0; }
+
       #result {
-        min-height: 1.3em;
-        margin: 6px 0 4px;
+        margin: var(--s-1) 0 var(--s-2);
         font-family: var(--font-display);
-        font-size: clamp(24px, 4vw, 36px);
-        font-weight: normal;
-        line-height: 1.2;
-        text-align: center;
-        color: var(--bone);
-        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+        font-size: var(--fs-xl);
+        font-weight: 600;
+        line-height: var(--lh-tight);
+        overflow-wrap: anywhere;
       }
 
       .picked-by {
+        display: inline-block;
         visibility: hidden;
-        margin: 0 0 4px;
-        padding: 3px 12px;
-        font-family: var(--font-label);
-        font-size: 13px;
-        letter-spacing: 1px;
-        text-transform: uppercase;
-        color: var(--bone);
-        border-radius: 999px;
-        border: 1px solid rgba(243, 230, 208, 0.3);
+        padding: 2px var(--s-2);
+        font-family: var(--font-display);
+        font-size: var(--fs-xs);
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        border-radius: var(--radius);
       }
 
-      .picked-by.visible {
-        visibility: visible;
+      .picked-by.visible { visibility: visible; }
+
+      /* Cover sits next to the title */
+      #bookImageBox {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 96px;
+        aspect-ratio: 2 / 3;
       }
+
+      #bookImage {
+        display: none;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: 2px;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      }
+
+      #imagePlaceholder {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        padding: var(--s-2);
+        font-size: var(--fs-xs);
+        line-height: 1.3;
+        text-align: center;
+        color: var(--c-text-dim);
+        border: 1px solid var(--c-line);
+        border-radius: 2px;
+      }
+
+      #imagePlaceholder:empty { display: none; }
 
       .wheel-wrapper {
         position: relative;
-        width: min(500px, calc(100vw - 32px));
+        width: min(620px, calc(100vw - 2 * var(--s-5)));
         aspect-ratio: 1;
-        margin-top: 18px;
+        margin-top: var(--s-3);
       }
 
       #wheelCanvas {
@@ -363,32 +203,19 @@
         width: 100%;
         height: 100%;
         border-radius: 50%;
-        box-shadow: 0 0 0 6px rgba(0, 0, 0, 0.35), 0 22px 50px rgba(0, 0, 0, 0.7);
+        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.4);
       }
 
       .ticker {
         position: absolute;
-        top: -14px;
+        top: -12px;
         left: 50%;
         z-index: 10;
-        width: 38px;
-        height: 48px;
+        width: 30px;
+        height: 40px;
         transform: translateX(-50%);
-        background: linear-gradient(180deg, #C83A55, var(--blood-dark));
-        clip-path: polygon(0 0, 100% 0, 100% 45%, 50% 100%, 0 45%);
-        filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.6));
-      }
-
-      .ticker::after {
-        content: "";
-        position: absolute;
-        top: 9px;
-        left: 50%;
-        width: 10px;
-        height: 10px;
-        transform: translateX(-50%);
-        border-radius: 50%;
-        background: var(--gold-light);
+        background: var(--c-accent);
+        clip-path: polygon(0 0, 100% 0, 100% 40%, 50% 100%, 0 40%);
       }
 
       .hub {
@@ -396,284 +223,235 @@
         top: 50%;
         left: 50%;
         z-index: 5;
-        width: 16%;
+        width: 14%;
         aspect-ratio: 1;
-        display: flex;
-        align-items: center;
-        justify-content: center;
         transform: translate(-50%, -50%);
         border-radius: 50%;
-        background: radial-gradient(circle at 35% 30%, #3A2A44, var(--ink) 70%);
-        border: 3px solid var(--gold);
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
-        font-family: var(--font-display);
-        font-size: clamp(24px, 6vw, 40px);
-        color: #C83A55;
+        background: var(--c-bg);
+        border: 3px solid var(--c-accent);
         pointer-events: none;
       }
 
-      /* ===== PICKER LEGEND ===== */
+      /* The winner stamp is kept for the script but not shown */
+      .stamp { display: none; }
+
+      .wheel-wrapper.thud { animation: thud 0.28s ease-out 0.26s; }
+
+      @keyframes thud {
+        0%, 100% { transform: translate(0, 0); }
+        40% { transform: translate(0, 3px); }
+      }
+
+      #spinBtn {
+        width: min(360px, 100%);
+        padding: var(--s-3) var(--s-5);
+        font-family: var(--font-display);
+        font-size: var(--fs-lg);
+        font-weight: 600;
+        letter-spacing: var(--track-caps);
+        text-transform: uppercase;
+        cursor: pointer;
+        color: var(--c-on-accent);
+        background: var(--c-accent);
+        border: 0;
+        border-radius: var(--radius);
+        transition: background-color 0.15s var(--ease), transform 0.1s var(--ease);
+      }
+
+      #spinBtn small {
+        display: block;
+        margin-top: 2px;
+        font-family: var(--font-body);
+        font-size: var(--fs-sm);
+        font-weight: 600;
+        letter-spacing: 0;
+        text-transform: none;
+      }
+
+      #spinBtn:hover { background: var(--c-accent-strong); }
+
+      #spinBtn:active,
+      #spinBtn.charging {
+        transform: translateY(1px);
+        background: var(--c-accent-strong);
+      }
+
+      #spinBtn:disabled { cursor: not-allowed; opacity: 0.5; }
+
       .legend {
         display: flex;
         flex-wrap: wrap;
         justify-content: center;
-        gap: 8px;
-        margin-top: 22px;
+        gap: var(--s-2) var(--s-5);
       }
 
       .legend-chip {
         display: inline-flex;
         align-items: center;
-        gap: 8px;
-        padding: 5px 12px 5px 6px;
-        font-family: var(--font-label);
-        font-size: 14px;
-        letter-spacing: 0.5px;
-        color: var(--bone);
-        background: rgba(243, 230, 208, 0.07);
-        border: 1px solid rgba(243, 230, 208, 0.18);
-        border-radius: 999px;
+        gap: var(--s-2);
+        font-family: var(--font-display);
+        font-size: var(--fs-sm);
       }
 
       .legend-swatch {
-        width: 18px;
-        height: 18px;
-        border-radius: 50%;
-        border: 2px solid rgba(243, 230, 208, 0.6);
+        width: 12px;
+        height: 12px;
+        border-radius: 2px;
       }
 
-      .legend-count {
-        opacity: 0.6;
+      .legend-count { color: var(--c-text-dim); }
+
+      /* ===== SIDE COLUMN: list, sync, stats ===== */
+      .list {
+        padding-left: var(--s-6);
+        border-left: 1px solid var(--c-line);
       }
 
-      /* ===== COVER (EXHIBIT A) ===== */
-      #bookImageBox {
+      .list > * + * { margin-top: var(--s-3); }
+      .list .label + * { margin-top: var(--s-2); }
+      .list .group { margin-top: var(--s-6); }
+
+      .hint {
+        margin: var(--s-1) 0 0;
+        font-size: var(--fs-sm);
+        color: var(--c-text-dim);
+      }
+
+      textarea {
+        display: block;
+        width: 100%;
+        padding: var(--s-3);
+        font-family: var(--font-body);
+        font-size: var(--fs-md);
+        line-height: var(--lh-body);
+        color: var(--c-text);
+        background: var(--c-field);
+        border: 1px solid var(--c-line);
+        border-radius: var(--radius);
+        resize: vertical;
+      }
+
+      textarea::placeholder { color: var(--c-text-dim); opacity: 0.7; }
+      textarea:focus { outline: 2px solid var(--c-accent); outline-offset: 0; }
+
+      .sync-buttons {
         display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        min-height: 300px;
+        gap: var(--s-2);
       }
 
-      #bookImage {
-        display: none;
-        max-width: 100%;
-        max-height: 420px;
-        padding: 10px 10px 34px;
-        background: #FCF3E6;
-        box-shadow: 0 10px 22px rgba(0, 0, 0, 0.4);
-        transform: rotate(-2deg);
-      }
-
-      #imagePlaceholder {
-        max-width: 220px;
-        padding: 40px 16px;
-        font-size: 14px;
-        font-style: italic;
-        color: var(--muted);
-        border: 2px dashed rgba(21, 14, 29, 0.3);
-        border-radius: 4px;
-      }
-
-      #imagePlaceholder:empty {
-        display: none;
-      }
-
-      /* ===== WINNER STAMP ===== */
-      .stamp {
-        position: absolute;
-        top: 70%;
-        left: 50%;
-        z-index: 12;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        padding: 8px 20px 6px;
+      .sync-btn {
+        flex: 1;
+        padding: var(--s-2) var(--s-3);
         font-family: var(--font-display);
+        font-size: var(--fs-xs);
+        font-weight: 600;
+        letter-spacing: 0.06em;
         text-transform: uppercase;
-        text-align: center;
-        white-space: nowrap;
-        color: #EBC788;
-        border: 4px solid currentColor;
-        outline: 2px solid currentColor;
-        outline-offset: 4px;
-        border-radius: 6px;
-        background: rgba(21, 14, 29, 0.6);
-        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
-        opacity: 0;
-        pointer-events: none;
-        transform: translate(-50%, -50%) rotate(-12deg);
-        /* Patchy ink, like a real rubber stamp */
-        -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2 2.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
-        mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2 2.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+        cursor: pointer;
+        color: var(--c-text);
+        background: transparent;
+        border: 1px solid var(--c-accent);
+        border-radius: var(--radius);
+        transition: background-color 0.15s var(--ease), color 0.15s var(--ease);
       }
 
-      .stamp-main {
-        font-size: clamp(26px, 7vw, 44px);
-        letter-spacing: 3px;
-        line-height: 1.1;
+      .sync-btn:hover { background: var(--c-accent); color: var(--c-on-accent); }
+      .sync-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+      #syncStatus {
+        min-height: 1.4em;
+        font-size: var(--fs-sm);
+        color: var(--c-text-dim);
       }
 
-      .stamp-date {
-        margin-top: 2px;
-        padding-top: 3px;
-        font-size: clamp(13px, 3vw, 17px);
-        letter-spacing: 4px;
-        border-top: 2px solid currentColor;
+      .stats {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: var(--s-1) var(--s-4);
+        margin: var(--s-2) 0 0;
+        font-size: var(--fs-sm);
       }
 
-      .stamp.slam {
-        animation: stamp-slam 0.4s cubic-bezier(0.3, 0.7, 0.4, 1.2) forwards;
-      }
+      .stats dt { color: var(--c-text-dim); }
+      .stats dd { margin: 0; text-align: right; font-weight: 600; overflow-wrap: anywhere; }
 
-      @keyframes stamp-slam {
-        0%   { opacity: 0; transform: translate(-50%, -50%) rotate(-22deg) scale(2.8); }
-        65%  { opacity: 1; transform: translate(-50%, -50%) rotate(-12deg) scale(0.94); }
-        100% { opacity: 0.95; transform: translate(-50%, -50%) rotate(-12deg) scale(1); }
-      }
-
-      .wheel-wrapper.thud {
-        animation: thud 0.28s ease-out 0.26s;
-      }
-
-      @keyframes thud {
-        0%, 100% { transform: translate(0, 0); }
-        30% { transform: translate(-3px, 4px); }
-        60% { transform: translate(2px, -2px); }
+      /* ===== SMALL SCREENS ===== */
+      @media (max-width: 900px) {
+        .masthead { padding: var(--s-6) var(--s-4) var(--s-5); }
+        .layout { grid-template-columns: 1fr; gap: var(--s-6); padding: 0 var(--s-4) var(--s-7); }
+        .wheel-wrapper { width: min(620px, calc(100vw - 2 * var(--s-4))); }
+        .list { padding: var(--s-6) 0 0; border-left: 0; border-top: 1px solid var(--c-line); }
       }
 
       @media (prefers-reduced-motion: reduce) {
-        .stamp.slam { animation: none; opacity: 0.95; }
+        *, *::before, *::after { transition: none !important; }
         .wheel-wrapper.thud { animation: none; }
       }
-
-      /* ===== SMALL SCREENS ===== */
-      @media (max-width: 1180px) {
-        .wheel-container {
-          order: -1;
-          flex-basis: 100%;
-        }
-      }
-
-      @media (max-width: 700px) {
-        .controls-container,
-        .image-container {
-          max-width: none;
-        }
-      }
-
-      /* ===== DRAGON THEME ===== */
-      body { background: radial-gradient(120% 70% at 50% 0%, #3A1A3A 0%, #1D1428 45%, #150E1D 100%) fixed, #150E1D; }
-      body::before { opacity: 0.05; }
-      .hero { position: relative; overflow: hidden; text-align: center; padding: 44px max(16px, env(safe-area-inset-left, 0px)) 30px; color: #F3E6D0; }
-      .hero-eyebrow { margin: 0 0 6px; font: 600 13px var(--font-label); letter-spacing: 6px; text-transform: uppercase; color: #EBC788; }
-      .hero-title { margin: 0; font: 700 clamp(40px, 9vw, 92px)/1 var(--font-display); text-wrap: balance;
-        background: linear-gradient(180deg, #FBE7B5 0%, #EBC788 40%, #C4904A 75%, #8A4A2A 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
-        filter: drop-shadow(0 0 18px rgba(200, 58, 85, 0.45)); }
-      .hero-tag { margin: 12px auto 0; max-width: 34ch; font: italic 500 clamp(18px, 2.6vw, 24px)/1.35 var(--font-body); color: #E6CFB4; }
-      .embers i { position: absolute; bottom: -10px; width: 5px; height: 5px; border-radius: 50%; background: #F2A65A; box-shadow: 0 0 10px 3px rgba(242, 120, 70, 0.7); opacity: 0; animation: ember 7s linear infinite; }
-      .embers i:nth-child(1){left:8%;animation-delay:0s}.embers i:nth-child(2){left:19%;animation-delay:2.2s}.embers i:nth-child(3){left:31%;animation-delay:4.1s}
-      .embers i:nth-child(4){left:44%;animation-delay:1.3s}.embers i:nth-child(5){left:57%;animation-delay:5.2s}.embers i:nth-child(6){left:68%;animation-delay:3s}
-      .embers i:nth-child(7){left:79%;animation-delay:.7s}.embers i:nth-child(8){left:88%;animation-delay:4.7s}.embers i:nth-child(9){left:95%;animation-delay:2.8s}
-      @keyframes ember { 0%{transform:translate(0,0);opacity:0} 10%{opacity:.9} 100%{transform:translate(22px,-260px);opacity:0} }
-      .panel { border: 1px solid rgba(196, 144, 74, 0.55); border-radius: 14px 14px 6px 6px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6), 0 0 0 4px rgba(21, 14, 29, 0.6), 0 0 28px rgba(176, 48, 74, 0.25), inset 0 0 40px rgba(150, 80, 70, 0.16); }
-      .banner { border-radius: 13px 13px 0 0; background: linear-gradient(180deg, #2A1D38, #150E1D); border-bottom-color: #C4904A; font-size: 18px; letter-spacing: 3px; }
-      .panel-title { font-size: 18px; border-bottom-color: #C4904A; text-transform: none; }
-      #result { font-family: var(--font-display); color: #FBE7B5; text-shadow: 0 0 16px rgba(200, 58, 85, 0.55); }
-      /* Wax seal instead of a rubber stamp */
-      .stamp { width: clamp(150px, 30vw, 200px); aspect-ratio: 1; max-width: 100%; justify-content: center; padding: 0; border-radius: 50%; border: 3px solid #7A1F35; outline: 2px dashed rgba(235, 199, 136, 0.7); outline-offset: -14px;
-        color: #FBE7B5; background: radial-gradient(circle at 35% 30%, #D2445F 0%, #B0304A 45%, #7A1F35 100%); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.6), inset 0 -6px 14px rgba(0, 0, 0, 0.35);
-        -webkit-mask-image: none; mask-image: none; text-transform: none; }
-      .stamp-main { font-size: clamp(26px, 6vw, 38px); letter-spacing: 2px; }
-      .stamp-date { border-top-color: rgba(251, 231, 181, 0.7); letter-spacing: 2px; font-family: var(--font-label); }
-      .stamp { display: none; }
-      @media (prefers-reduced-motion: reduce) { .embers { display: none; } }
-      .credit { text-align: center; margin: 24px 16px 28px; font: 12px var(--font-body); color: rgba(230, 207, 180, 0.6); }
-      .credit a { color: inherit; }
-      /* Extra dragons */
-      html, body { overflow-x: clip; }
-      .wheel-wrapper { isolation: isolate; }
-      .dragon-guard { position: absolute; z-index: -1; left: -14%; top: -26%; width: 128%; opacity: 0.6; pointer-events: none;
-        filter: drop-shadow(0 0 18px rgba(160, 44, 78, 0.45)); animation: guardBreathe 8s ease-in-out infinite; }
-      @keyframes guardBreathe { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-6px) scale(1.015); } }
-      @media (max-width: 700px) { .dragon-guard { opacity: 0.4; } }
-      @media (prefers-reduced-motion: reduce) { .dragon-guard { animation: none; } }
-      /* Animated dragons (dragons.js) */
-      .hero > :not(.embers) { position: relative; z-index: 1; }
     </style>
 
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
   </head>
 
   <body>
-    <!-- ===== HERO ===== -->
-    <header class="hero">
-      <p class="hero-eyebrow">Project Bookclub</p>
-      <h1 class="hero-title">WhoSpunnit?</h1>
-      <div class="embers" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <header class="masthead">
+      <p class="eyebrow">Project Bookclub</p>
+      <h1 class="title">WhoSpunnit?</h1>
+      <p class="byline">By Robert Cruz. Books come from the <a href="https://docs.google.com/spreadsheets/d/1ie6_uo8E5rhwOxDqyKT6phaFex-8er-Kpfao2tUXNcA/edit?gid=737109426#gid=737109426" target="_blank" rel="noopener">TBR List sheet</a>.</p>
     </header>
 
-    <div class="main-row">
-
-    <div class="controls-container panel">
-      <!-- ===== BANNER ===== -->
-      <div class="banner">
-        PROJECT BOOKCLUB
-        <span class="banner-sub">
-          <a href="https://docs.google.com/spreadsheets/d/1ie6_uo8E5rhwOxDqyKT6phaFex-8er-Kpfao2tUXNcA/edit?gid=737109426#gid=737109426" target="_blank">Open Google Sheet</a>
-        </span>
-      </div>
-
-      <p class="byline">By: Robert Cruz</p>
-
-      <label for="bookList">Book List</label>
-      <p class="hint">One book per line. Add <em>| Name</em> to tag who picked it.</p>
-      <textarea id="bookList" rows="10" placeholder="Throne of Glass | Heather"
-        oninput="onBookListChange(); saveBooks(); drawWheel()"></textarea>
-
-      <button id="spinBtn">Spin the Wheel<small>Click or hold to Spin</small></button>
-
-      <!-- Google Sheets sync buttons -->
-      <div class="sync-buttons">
-        <button id="syncFullBtn" class="sync-btn">Sync Full TBR</button>
-        <button id="syncWheelBtn" class="sync-btn">Sync Wheel Picks</button>
-      </div>
-      <div id="syncStatus">Click to load books from your spreadsheet</div>
-
-      <!-- Spin statistics -->
-      <div class="stats-container">
-        <h3>Stats</h3>
-        <div class="stat-row"><span>Total spins</span><span id="spinCount">0</span></div>
-        <div class="stat-row"><span>Last spun</span><span id="lastSpin">Never</span></div>
-        <div class="stat-row"><span>List loaded</span><span id="currentSource">Not synced</span></div>
-      </div>
-    </div>
-
-    <div class="wheel-container">
-      <h1 id="result">Spin the Wheel!</h1>
-      <div id="pickedBy" class="picked-by"></div>
-      <div class="wheel-wrapper">
-        <img class="dragon-guard" src="img/dragon-1.png" alt="" aria-hidden="true">
-        <div class="ticker"></div>
-        <canvas id="wheelCanvas" width="1000" height="1000"></canvas>
-        <div class="hub">&#10022;</div>
-        <div id="stamp" class="stamp" aria-hidden="true">
-          <span class="stamp-main">Fated</span>
-          <span id="stampDate" class="stamp-date"></span>
+    <main class="layout">
+      <section class="stage" aria-label="Wheel">
+        <div class="now">
+          <div class="now-text" aria-live="polite">
+            <p class="label">Current pick</p>
+            <h2 id="result">No book picked yet</h2>
+            <div id="pickedBy" class="picked-by"></div>
+          </div>
+          <div id="bookImageBox">
+            <p id="imagePlaceholder">Cover shows after a spin</p>
+            <img id="bookImage" src="" alt="">
+          </div>
         </div>
-      </div>
-      <div id="legend" class="legend"></div>
-    </div>
 
-    <div class="image-container panel">
-      <h2 class="panel-title">Book Cover</h2>
-      <div id="bookImageBox">
-        <p id="imagePlaceholder">Spin the wheel to see the book cover here.</p>
-        <img id="bookImage" src="" alt="">
-      </div>
-    </div>
+        <div class="wheel-wrapper">
+          <div class="ticker"></div>
+          <canvas id="wheelCanvas" width="1000" height="1000"></canvas>
+          <div class="hub"></div>
+          <div id="stamp" class="stamp" aria-hidden="true">
+            <span class="stamp-main">Fated</span>
+            <span id="stampDate" class="stamp-date"></span>
+          </div>
+        </div>
 
-    </div><!-- /.main-row -->
+        <button id="spinBtn">Spin<small>Tap to spin, hold for a longer spin</small></button>
+        <div id="legend" class="legend"></div>
+      </section>
+
+      <aside class="list">
+        <label class="label" for="bookList">Book list</label>
+        <p class="hint">One title per line. Add <em>| Name</em> to credit who picked it.</p>
+        <textarea id="bookList" rows="12" placeholder="Throne of Glass | Heather"
+          oninput="onBookListChange(); saveBooks(); drawWheel()"></textarea>
+
+        <div class="group">
+          <p class="label">Load from the sheet</p>
+          <div class="sync-buttons">
+            <button id="syncFullBtn" class="sync-btn">Full TBR</button>
+            <button id="syncWheelBtn" class="sync-btn">Wheel picks</button>
+          </div>
+          <div id="syncStatus">Not synced yet.</div>
+        </div>
+
+        <div class="group">
+          <p class="label">History</p>
+          <dl class="stats">
+            <dt>Total spins</dt><dd id="spinCount">0</dd>
+            <dt>Last pick</dt><dd id="lastSpin">Never</dd>
+            <dt>List source</dt><dd id="currentSource">Not synced</dd>
+          </dl>
+        </div>
+      </aside>
+    </main>
 
     <script>
       // ===== CONFIGURATION =====
@@ -883,12 +661,12 @@ The Catcher in the Rye`;
         // Outer rim
         ctx.beginPath();
         ctx.arc(C, C, RIM, 0, Math.PI * 2);
-        ctx.fillStyle = "#1D1428";
+        ctx.fillStyle = "#1A1620";
         ctx.fill();
         ctx.beginPath();
         ctx.arc(C, C, RIM - 2, 0, Math.PI * 2);
         ctx.lineWidth = 3;
-        ctx.strokeStyle = "#C4904A";
+        ctx.strokeStyle = "#C29A5E";
         ctx.stroke();
 
         if (totalSlices === 0) {
@@ -896,8 +674,8 @@ The Catcher in the Rye`;
           ctx.arc(C, C, radius, 0, Math.PI * 2);
           ctx.fillStyle = UNCLAIMED_COLORS[0];
           ctx.fill();
-          ctx.font = "700 20px 'Cinzel Decorative', Georgia, serif";
-          ctx.fillStyle = '#7B6380';
+          ctx.font = "600 20px Cinzel, Georgia, serif";
+          ctx.fillStyle = '#6E6470';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText('Add books or sync', C, C + 70);
@@ -919,7 +697,7 @@ The Catcher in the Rye`;
           ctx.fillStyle = color;
           ctx.fill();
           ctx.lineWidth = 1.5;
-          ctx.strokeStyle = "#150E1D";
+          ctx.strokeStyle = "#1A1620";
           ctx.stroke();
 
           ctx.save();
@@ -942,7 +720,7 @@ The Catcher in the Rye`;
             ctx.moveTo(C, C);
             ctx.arc(C, C, radius, startAngle, startAngle + angleOfSlice);
             ctx.closePath();
-            ctx.fillStyle = "rgba(14, 8, 22, 0.62)";
+            ctx.fillStyle = "rgba(26, 22, 32, 0.66)";
             ctx.fill();
           }
           const startAngle = highlightIndex * angleOfSlice;
@@ -951,7 +729,7 @@ The Catcher in the Rye`;
           ctx.arc(C, C, radius - 2, startAngle, startAngle + angleOfSlice);
           ctx.closePath();
           ctx.lineWidth = 4;
-          ctx.strokeStyle = "#EBC788";
+          ctx.strokeStyle = "#D8B47A";
           ctx.stroke();
         }
 
@@ -959,7 +737,7 @@ The Catcher in the Rye`;
         ctx.beginPath();
         ctx.arc(C, C, radius, 0, Math.PI * 2);
         ctx.lineWidth = 3;
-        ctx.strokeStyle = "#150E1D";
+        ctx.strokeStyle = "#1A1620";
         ctx.stroke();
 
         // Brass pegs at each slice boundary
@@ -969,7 +747,7 @@ The Catcher in the Rye`;
             const a = i * angleOfSlice;
             ctx.beginPath();
             ctx.arc(C + Math.cos(a) * pegRadius, C + Math.sin(a) * pegRadius, 3.5, 0, Math.PI * 2);
-            ctx.fillStyle = "#EBC788";
+            ctx.fillStyle = "#D8B47A";
             ctx.fill();
             ctx.lineWidth = 1;
             ctx.strokeStyle = "#6E3F22";
@@ -1023,14 +801,14 @@ The Catcher in the Rye`;
       function startSpinAction() {
         const bookArray = checkForBooks();
         if (bookArray.length === 0) {
-          resultEl.innerText = "The list box is empty!";
+          resultEl.innerText = "Add a book to the list first";
           return;
         }
         if (isSpinning) return;
 
         isHolding = true;
         holdStartTime = Date.now();
-        resultEl.innerText = "Charging up spin...";
+        resultEl.innerText = "Winding up…";
         showPickedBy('');
         clearStamp();
         spinButton.classList.add('charging');
@@ -1063,7 +841,7 @@ The Catcher in the Rye`;
 
         const bookArray = checkForBooks();
         const totalSlices = bookArray.length;
-        resultEl.innerText = "Spinning...";
+        resultEl.innerText = "Spinning…";
 
         canvas.style.transition = "transform 4s cubic-bezier(0.1, 0.8, 0.25, 1)";
 
@@ -1100,12 +878,13 @@ The Catcher in the Rye`;
           // Load book cover
           loadBookImage(selectedBook.title);
 
-          const winnerColor = selectedBook.picker ? pickerColor(selectedBook.picker) : '#B0304A';
-          if (window.confetti) confetti({
-            particleCount: 150,
+          const winnerColor = selectedBook.picker ? pickerColor(selectedBook.picker) : "#C29A5E";
+          const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          if (window.confetti && !calm) confetti({
+            particleCount: 90,
             spread: 80,
             origin: { y: 0.6 },
-            colors: [winnerColor, '#F3E6D0', '#EBC788', '#B0304A']
+            colors: [winnerColor, '#F1E9DC', '#C29A5E']
           });
 
           isSpinning = false;
@@ -1133,7 +912,7 @@ The Catcher in the Rye`;
 
         syncFullBtn.disabled = true;
         syncWheelBtn.disabled = true;
-        syncStatus.textContent = `Loading ${sourceName}...`;
+        syncStatus.textContent = `Loading ${sourceName} from the sheet…`;
 
         try {
           // A unique URL per sync, so the browser never parks a new request
@@ -1170,20 +949,20 @@ The Catcher in the Rye`;
             // A new list means the last winner no longer applies
             clearStamp();
             showPickedBy('');
-            resultEl.innerText = 'Spin the Wheel!';
+            resultEl.innerText = 'No book picked yet';
             drawWheel();
 
             currentSource = sourceName;
             localStorage.setItem('currentSource', currentSource);
             updateStats();
 
-            syncStatus.textContent = `Synced ${data.books.length} books from ${sourceName}!`;
+            syncStatus.textContent = `Loaded ${data.books.length} books from ${sourceName}.`;
           } else {
-            syncStatus.textContent = `${data.error || 'No books found!'}`;
+            syncStatus.textContent = `${data.error || 'The sheet returned no books.'}`;
           }
         } catch (error) {
           console.error('Sync error:', error);
-          syncStatus.textContent = `Failed to sync: ${error.message}`;
+          syncStatus.textContent = `Couldn't load the sheet: ${error.message}`;
         } finally {
           syncFullBtn.disabled = false;
           syncWheelBtn.disabled = false;
@@ -1436,7 +1215,7 @@ The Catcher in the Rye`;
         imageElement.style.display = "none";
         imageElement.src = "";
         imageElement.alt = "";
-        placeholder.textContent = "Loading cover...";
+        placeholder.textContent = "Finding cover…";
 
         try {
           const bestCover = await searchOpenLibraryCover(title);
@@ -1449,7 +1228,7 @@ The Catcher in the Rye`;
         } catch (error) {
           if (requestId !== coverRequestId) return;
           console.error('Unable to find cover:', title, error);
-          placeholder.textContent = "No cover found for this title.";
+          placeholder.textContent = "No cover found";
         }
       }
 
@@ -1460,12 +1239,10 @@ The Catcher in the Rye`;
       // Canvas text can't use a web font until it has loaded, so redraw then.
       if (document.fonts) {
         Promise.all([
-          document.fonts.load("600 20px Cinzel"),
-          document.fonts.load("700 20px 'Cinzel Decorative'")
+          document.fonts.load("600 20px Cinzel")
         ]).then(() => { if (!isSpinning) drawWheel(); }).catch(() => {});
       }
     </script>
     <script src="dragons.js" defer></script>
-    <footer class="credit"><a href="https://www.vecteezy.com/free-vector/dragon-silhouette" target="_blank" rel="noopener">Dragon Silhouette Vectors by Vecteezy</a></footer>
-  </body>
+      </body>
 </html>
