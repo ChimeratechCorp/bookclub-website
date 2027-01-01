@@ -1,0 +1,12 @@
+{
+  "name": "bookclub-dragons",
+  "private": true,
+  "description": "Source for the 3D dragons. Run `npm install` then `npm run build` here; it writes ../../dragons.js.",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --minify --format=iife --target=es2020 --outfile=../../dragons.js --legal-comments=none"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "three": "0.188.0"
+  }
+}
