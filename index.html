@@ -637,8 +637,8 @@
       <p class="byline">By: Robert Cruz</p>
 
       <label for="bookList">Book List</label>
-      <p class="hint">One book per line. Add <em>| Name</em> to tag who picked it.</p>
-      <textarea id="bookList" rows="10" placeholder="Throne of Glass | Heather"
+      <p class="hint">One book per line. Add <em>@ Name</em> to tag who picked it.</p>
+      <textarea id="bookList" rows="10" placeholder="Throne of Glass @ Heather"
         oninput="onBookListChange(); saveBooks(); drawWheel()"></textarea>
 
       <button id="spinBtn">Spin the Wheel<small>Click or hold to Spin</small></button>
@@ -796,14 +796,15 @@ The Catcher in the Rye`;
         }
       }
 
-      // Each line is "Title" or "Title | Picker".
+      // Each line is "Title" or "Title @ Picker" (older lists used "|").
       function checkForBooks() {
         return bookListTextarea.value
           .split("\n")
           .map(line => {
-            const [rawTitle, ...rest] = line.split("|");
+            const cut = Math.max(line.lastIndexOf("@"), line.lastIndexOf("|"));
+            const rawTitle = cut >= 0 ? line.slice(0, cut) : line;
             const title = rawTitle.replace(/^["'\s]+|["'\s]+$/g, '').trim();
-            const picker = rest.join("|").trim();
+            const picker = cut >= 0 ? line.slice(cut + 1).trim() : '';
             return {
               title,
               picker: picker ? picker.charAt(0).toUpperCase() + picker.slice(1) : ''
@@ -1136,10 +1137,10 @@ The Catcher in the Rye`;
       // ===== GOOGLE SHEETS INTEGRATION =====
 
       // The Apps Script returns either plain titles (older script) or
-      // { title, picker } objects. Pickers become "Title | Picker" lines.
+      // { title, picker } objects. Pickers become "Title @ Picker" lines.
       function formatSyncedBook(book) {
         if (typeof book === 'string') return book;
-        return book.picker ? `${book.title} | ${book.picker}` : book.title;
+        return book.picker ? `${book.title} @ ${book.picker}` : book.title;
       }
 
       async function syncFromGoogleSheets(type, sourceName) {
