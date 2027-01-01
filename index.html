@@ -600,6 +600,16 @@
       @media (prefers-reduced-motion: reduce) { .dragon-guard { animation: none; } }
       /* Animated dragons (dragons.js) */
       .hero > :not(.embers) { position: relative; z-index: 1; }
+      /* ===== SYNOPSIS ===== */
+      .synopsis { display: none; margin-top: 22px; text-align: left; }
+      .synopsis.show { display: block; }
+      .synopsis h3 { margin: 0 0 8px; padding-bottom: 6px; font: 600 16px var(--font-label); letter-spacing: 1px; text-align: center; border-bottom: 1px solid #C4904A; }
+      #synopsisText { margin: 0; font-size: 17px; line-height: 1.4; white-space: pre-line; user-select: text; }
+      #synopsisText.clamped { display: -webkit-box; -webkit-line-clamp: 8; -webkit-box-orient: vertical; overflow: hidden; }
+      #synopsisText.note { font-style: italic; color: var(--muted); text-align: center; }
+      .synopsis-more { display: block; margin: 8px auto 0; padding: 4px 10px; font: 600 12px var(--font-label); letter-spacing: 1px; text-transform: uppercase; cursor: pointer; color: var(--blood); background: none; border: 0; }
+      .synopsis-more[hidden] { display: none; }
+        background: #F3E6D0; color: var(--ink); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6), 0 0 28px rgba(176, 48, 74, 0.35); overflow: hidden; }
     </style>
 
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
@@ -627,8 +637,8 @@
       <p class="byline">By: Robert Cruz</p>
 
       <label for="bookList">Book List</label>
-      <p class="hint">One book per line. Add <em>| Name</em> to tag who picked it.</p>
-      <textarea id="bookList" rows="10" placeholder="Throne of Glass | Heather"
+      <p class="hint">One book per line. Add <em>@Name</em> to tag who picked it.</p>
+      <textarea id="bookList" rows="10" placeholder="Throne of Glass @Heather"
         oninput="onBookListChange(); saveBooks(); drawWheel()"></textarea>
 
       <button id="spinBtn">Spin the Wheel<small>Click or hold to Spin</small></button>
@@ -671,9 +681,15 @@
         <p id="imagePlaceholder">Spin the wheel to see the book cover here.</p>
         <img id="bookImage" src="" alt="">
       </div>
+      <div id="synopsis" class="synopsis" aria-live="polite">
+        <h3>Synopsis</h3>
+        <p id="synopsisText"></p>
+        <button id="synopsisMore" class="synopsis-more" type="button" hidden>Read more</button>
+      </div>
     </div>
 
     </div><!-- /.main-row -->
+
 
     <script>
       // ===== CONFIGURATION =====
@@ -780,14 +796,15 @@ The Catcher in the Rye`;
         }
       }
 
-      // Each line is "Title" or "Title | Picker".
+      // Each line is "Title" or "Title @Picker" (older lists used "| Picker").
       function checkForBooks() {
         return bookListTextarea.value
           .split("\n")
           .map(line => {
-            const [rawTitle, ...rest] = line.split("|");
+            const cut = Math.max(line.lastIndexOf("@"), line.lastIndexOf("|"));
+            const rawTitle = cut >= 0 ? line.slice(0, cut) : line;
             const title = rawTitle.replace(/^["'\s]+|["'\s]+$/g, '').trim();
-            const picker = rest.join("|").trim();
+            const picker = cut >= 0 ? line.slice(cut + 1).trim() : '';
             return {
               title,
               picker: picker ? picker.charAt(0).toUpperCase() + picker.slice(1) : ''
@@ -1099,6 +1116,7 @@ The Catcher in the Rye`;
 
           // Load book cover
           loadBookImage(selectedBook.title);
+          findSynopsis(selectedBook.title);
 
           const winnerColor = selectedBook.picker ? pickerColor(selectedBook.picker) : '#B0304A';
           if (window.confetti) confetti({
@@ -1119,10 +1137,10 @@ The Catcher in the Rye`;
       // ===== GOOGLE SHEETS INTEGRATION =====
 
       // The Apps Script returns either plain titles (older script) or
-      // { title, picker } objects. Pickers become "Title | Picker" lines.
+      // { title, picker } objects. Pickers become "Title @Picker" lines.
       function formatSyncedBook(book) {
         if (typeof book === 'string') return book;
-        return book.picker ? `${book.title} | ${book.picker}` : book.title;
+        return book.picker ? `${book.title} @${book.picker}` : book.title;
       }
 
       async function syncFromGoogleSheets(type, sourceName) {
@@ -1453,6 +1471,104 @@ The Catcher in the Rye`;
         }
       }
 
+      // ===== SYNOPSIS =====
+      // After a spin, show the book's description. Open Library first (clean
+      // text), then Apple Books (covers newer releases). Both need no key.
+      // Only an exact title match counts, so we never show the wrong book.
+      let synopsisRequestId = 0;
+      const synopsisBox = document.getElementById('synopsis');
+      const synopsisText = document.getElementById('synopsisText');
+      const synopsisMore = document.getElementById('synopsisMore');
+
+      function normTitle(t) {
+        return String(t || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ' ').trim();
+      }
+
+      function titleMatches(found, wanted) {
+        const f = normTitle(found), w = normTitle(wanted);
+        return f === w || f.startsWith(w + ' ');
+      }
+
+      // HTML -> plain text, keeping paragraph breaks
+      function cleanText(html) {
+        const withBreaks = String(html).replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>/gi, '\n\n');
+        const doc = new DOMParser().parseFromString(withBreaks, 'text/html');
+        return doc.body.textContent
+          .replace(/\r/g, '')
+          .replace(/\(\[source\][^)]*\)/gi, '')      // Open Library source notes
+          .replace(/-{3,}[\s\S]*$/, '')              // Open Library "----- Also contained in" lists
+          .replace(/[ \t]+/g, ' ')
+          .replace(/\n{3,}/g, '\n\n')
+          .trim();
+      }
+
+      function jsonp(url) {
+        return new Promise(resolve => {
+          const cb = '__jsonp' + Date.now() + Math.floor(Math.random() * 1e6);
+          const script = document.createElement('script');
+          const done = data => { delete window[cb]; script.remove(); clearTimeout(timer); resolve(data); };
+          const timer = setTimeout(() => done(null), 10000);
+          window[cb] = data => done(data);
+          script.onerror = () => done(null);
+          script.src = url + '&callback=' + cb;
+          document.head.appendChild(script);
+        });
+      }
+
+      async function openLibrarySynopsis(title) {
+        const resp = await fetch('https://openlibrary.org/search.json?title=' + encodeURIComponent(title) +
+          '&limit=10&fields=key,title,author_name');
+        if (!resp.ok) return null;
+        const docs = ((await resp.json()).docs || []).filter(d => titleMatches(d.title, title)).slice(0, 3);
+        for (const doc of docs) {
+          const work = await (await fetch('https://openlibrary.org' + doc.key + '.json')).json();
+          const d = work.description;
+          const text = typeof d === 'string' ? d : d && d.value;
+          if (text && text.length > 40) return cleanText(text);
+        }
+        return null;
+      }
+
+      async function appleBooksSynopsis(title) {
+        const data = await jsonp('https://itunes.apple.com/search?media=ebook&entity=ebook&limit=15&country=us&term=' +
+          encodeURIComponent(title));
+        const hit = ((data && data.results) || []).find(r => titleMatches(r.trackName, title) && r.description);
+        return hit ? cleanText(hit.description) : null;
+      }
+
+      async function findSynopsis(title) {
+        const requestId = ++synopsisRequestId;
+        synopsisBox.classList.add('show');
+        synopsisText.className = 'note';
+        synopsisText.textContent = 'Looking for a synopsis...';
+        synopsisMore.hidden = true;
+
+        let text = null;
+        try { text = await openLibrarySynopsis(title); } catch (e) { console.error('Open Library synopsis:', e); }
+        if (!text) {
+          try { text = await appleBooksSynopsis(title); } catch (e) { console.error('Apple Books synopsis:', e); }
+        }
+        if (requestId !== synopsisRequestId) return;
+
+        if (!text) {
+          synopsisText.className = 'note';
+          synopsisText.textContent = 'No synopsis found for this one.';
+          return;
+        }
+        synopsisText.className = 'clamped';
+        synopsisText.textContent = text;
+        // Only offer "Read more" when the text is actually cut off
+        requestAnimationFrame(() => {
+          synopsisMore.hidden = synopsisText.scrollHeight <= synopsisText.clientHeight + 2;
+          synopsisMore.textContent = 'Read more';
+        });
+      }
+
+      synopsisMore.addEventListener('click', () => {
+        const open = synopsisText.classList.toggle('clamped');
+        synopsisMore.textContent = open ? 'Read more' : 'Show less';
+      });
+
       // ===== INIT =====
       loadBooks();
       drawWheel();
@@ -1465,7 +1581,9 @@ The Catcher in the Rye`;
         ]).then(() => { if (!isSpinning) drawWheel(); }).catch(() => {});
       }
     </script>
-    <script src="dragons.js" defer></script>
+    <!-- 3D swooping dragon: turned off for now. Its code (dragons.js, tools/dragons)
+         and model (dragon/) are still here. To bring it back, uncomment the line below. -->
+    <!-- <script src="dragons.js" defer></script> -->
     <footer class="credit"><a href="https://www.vecteezy.com/free-vector/dragon-silhouette" target="_blank" rel="noopener">Dragon Silhouette Vectors by Vecteezy</a></footer>
   </body>
 </html>

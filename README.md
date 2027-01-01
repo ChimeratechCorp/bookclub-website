@@ -72,7 +72,7 @@ Your Google Sheet should have the following columns:
 - **Column G Wheel Mark** - Also decides whose color a book gets on the wheel (in both sync modes)
 
 ### Tagging Picks by Hand
-Each line in the book list can end with `| Name` to say who picked it, e.g. `Throne of Glass | Heather`. Synced lists are written this way automatically. Slice colors live in `PICKER_COLORS` at the top of the `<script>` in `index.html`; anyone not listed there gets a color automatically.
+Each line in the book list can end with `@Name` to say who picked it, e.g. `Throne of Glass @Heather` (`@ Name` and the older `| Name` still work). Synced lists are written this way automatically. Slice colors live in `PICKER_COLORS` at the top of the `<script>` in `index.html`; anyone not listed there gets a color automatically.
 
 ---
 
