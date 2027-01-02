@@ -610,9 +610,10 @@
       .synopsis-more { display: block; margin: 8px auto 0; padding: 4px 10px; font: 600 12px var(--font-label); letter-spacing: 1px; text-transform: uppercase; cursor: pointer; color: var(--blood); background: none; border: 0; }
       .synopsis-more[hidden] { display: none; }
       /* ===== #bookclub CHAT ===== */
-      .irc { margin-top: 22px; text-align: left; background: #FCF3E6; border: 1px solid rgba(21, 14, 29, 0.35); border-radius: 4px; font: 14px/1.45 ui-monospace, Menlo, Consolas, monospace; user-select: text; }
-      .irc-top { padding: 6px 10px; border-bottom: 1px solid rgba(21, 14, 29, 0.25); font-weight: 700; }
-      .irc-log { height: 240px; overflow-y: auto; margin: 0; padding: 6px 10px; list-style: none; }
+      .chat-wrap { position: relative; z-index: 1; max-width: 900px; margin: -20px auto 40px; padding: 0 16px; }
+      .chat-panel { text-align: center; }
+      .irc { text-align: left; background: #FCF3E6; border: 1px solid rgba(21, 14, 29, 0.35); border-radius: 4px; font: 14px/1.45 ui-monospace, Menlo, Consolas, monospace; user-select: text; }
+      .irc-log { height: 280px; overflow-y: auto; margin: 0; padding: 6px 10px; list-style: none; }
       .irc-log li { overflow-wrap: anywhere; }
       .irc-time, .irc-sys { color: var(--muted); }
       .irc-nick { font-weight: 700; }
@@ -699,8 +700,12 @@
         <p id="synopsisText"></p>
         <button id="synopsisMore" class="synopsis-more" type="button" hidden>Read more</button>
       </div>
-      <section class="irc" aria-label="#bookclub chat">
-        <div class="irc-top">#bookclub</div>
+    </div>
+
+    </div><!-- /.main-row -->
+    <section class="chat-wrap"><div class="chat-panel panel" aria-label="#bookclub chat">
+      <h2 class="panel-title">#bookclub</h2>
+      <div class="irc">
         <ol id="ircLog" class="irc-log" aria-live="polite"></ol>
         <form id="ircJoin" class="irc-form" hidden>
           <input id="ircJoinNick" placeholder="Nickname" aria-label="Nickname" maxlength="16" autocomplete="nickname">
@@ -712,10 +717,8 @@
           <input id="ircMsg" placeholder="Message" aria-label="Message" autocomplete="off" maxlength="400" enterkeyhint="send">
           <button type="submit">Send</button>
         </form>
-      </section>
-    </div>
-
-    </div><!-- /.main-row -->
+      </div>
+    </div></section>
 
 
     <script>
