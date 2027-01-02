@@ -600,6 +600,93 @@
       @media (prefers-reduced-motion: reduce) { .dragon-guard { animation: none; } }
       /* Animated dragons (dragons.js) */
       .hero > :not(.embers) { position: relative; z-index: 1; }
+      /* ===== MONTHLY PICKS (plain on purpose) ===== */
+      :root {
+        --mp-bg: #FFFFFF;
+        --mp-line: #000000;
+        --mp-text: #000000;
+        --mp-dim: #000000;
+        --mp-accent: #000000;
+        --mp-size-sm: 14px;
+        --mp-size-md: 17px;
+        --mp-size-lg: 24px;
+        --mp-size-xl: 32px;
+        --mp-space-1: 4px;
+        --mp-space-2: 8px;
+        --mp-space-3: 16px;
+        --mp-space-4: 24px;
+        --mp-space-5: 40px;
+      }
+      /* ===== TOP BAR (same bar is copied in bookshelf/index.html) ===== */
+      .topbar { position: relative; display: flex; align-items: center; gap: 8px 24px; flex-wrap: wrap; padding: 8px 20px; background: #150E1D; border-bottom: 1px solid #C4904A55; z-index: 3; }
+      .topbar h1 { font: 700 21px/1.1 'Cinzel Decorative', 'Cinzel', Georgia, serif; margin: 0; color: #EBC788; }
+      .topbar nav { display: flex; gap: 4px; }
+      .topbar nav a { font: 700 15px 'Cinzel Decorative', 'Cinzel', Georgia, serif; color: #E6CFB4; text-decoration: none; padding: 12px 14px; border-bottom: 2px solid transparent; }
+      .topbar nav a:hover { color: #fff; }
+      .topbar nav a[aria-current=page] { color: #EBC788; border-color: #C4904A; }
+      @media (max-width: 720px) {
+        .topbar { padding: 6px 12px; }
+        .topbar h1 { display: none; }
+        .topbar nav a { padding: 12px 9px; font-size: 14px; }
+      }
+      /* Joined "oo" from the display font (needs lowercase and no letter spacing) */
+      .oo { font-family: var(--font-display); letter-spacing: 0; text-transform: none; }
+      .oo-label { font-family: var(--font-display); }
+      /* Names as plain text, no pills */
+      .picked-by { padding: 0; border: 0; border-radius: 0; background: none; }
+      .legend-chip { padding: 0; background: none; border: 0; border-radius: 0; }
+      .legend { gap: 8px 20px; }
+      /* Plain black and white for the new sections */
+      .lock-in, .monthly { font-family: Arial, Helvetica, sans-serif; border: 1px solid #000; }
+      .monthly h2 { margin-bottom: 12px; padding-bottom: 6px; border-bottom: 1px solid #000; font-size: 14px; }
+      .monthly h2, .mp-month { font-family: Arial, Helvetica, sans-serif; letter-spacing: 0; text-transform: none; font-weight: 700; }
+      .mp-title { font-weight: 700; }
+      .mp-empty { font-style: normal; }
+      .lock-in select, .lock-in input, .lock-in button { border-color: #000; border-radius: 0; background: #fff; color: #000; }
+      .lock-in button { background: #000; color: #fff; }
+      .monthly { margin-bottom: 24px; }
+      .chat-wrap { margin-top: 0; }
+      .chat-panel.panel { background: #fff; background-image: none; border: 1px solid #000; border-radius: 0; box-shadow: none; color: #000; padding: 16px; }
+      .chat-panel .panel-title { font: 700 14px Arial, Helvetica, sans-serif; letter-spacing: 0; text-transform: none; color: #000; border-bottom: 1px solid #000; text-align: left; }
+      .chat-panel .irc { background: #fff; border: 1px solid #000; border-radius: 0; }
+      .irc-nick { color: #000 !important; }
+      .chat-panel .irc-time, .chat-panel .irc-sys { color: #000; }
+      .chat-panel .irc-form { border-top-color: #000; }
+      .chat-panel .irc-form input, .chat-panel .irc-form button { color: #000; background: #fff; border-color: #000; border-radius: 0; }
+      .lock-in { display: none; width: min(100%, 460px); margin: var(--mp-space-4) auto 0; padding: var(--mp-space-3);
+        background: var(--mp-bg); color: var(--mp-text); border: 1px solid var(--mp-line); font: var(--mp-size-md)/1.4 Arial, Helvetica, sans-serif; user-select: text; }
+      .lock-in.show { display: block; }
+      .lock-in p { margin: 0 0 var(--mp-space-2); }
+      .lock-in .row { display: flex; flex-wrap: wrap; gap: var(--mp-space-2); align-items: center; }
+      .lock-in select, .lock-in input, .lock-in button { font: inherit; font-size: var(--mp-size-md); padding: var(--mp-space-1) var(--mp-space-2);
+        color: var(--mp-text); background: #fff; border: 1px solid var(--mp-line); border-radius: 2px; }
+      .lock-in input { width: 9em; }
+      .lock-in button { background: var(--mp-accent); color: #fff; border-color: var(--mp-accent); cursor: pointer; }
+      .lock-in button:disabled { opacity: 0.6; cursor: default; }
+      .lock-in .note { margin: var(--mp-space-2) 0 0; font-size: var(--mp-size-sm); color: var(--mp-dim); }
+      .lock-in .note:empty { display: none; }
+
+      .monthly { position: relative; z-index: 1; max-width: 868px; margin: 0 auto 24px; padding: 16px;
+        background: var(--mp-bg); color: var(--mp-text); font: var(--mp-size-md)/1.4 Arial, Helvetica, sans-serif; user-select: text; }
+      .monthly h2 { margin: 0 0 var(--mp-space-3); font: 700 var(--mp-size-sm) Arial, Helvetica, sans-serif; letter-spacing: 1px; text-transform: uppercase; color: var(--mp-dim); }
+      .monthly .sample-flag { margin: 0 0 var(--mp-space-3); padding: var(--mp-space-2); font-size: var(--mp-size-sm); background: #fff3b0; border: 1px solid #d9c25a; }
+      .mp-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--mp-space-4); }
+      .mp-slot { display: flex; gap: var(--mp-space-3); align-items: flex-start; }
+      .mp-slot img { width: 120px; height: auto; border: 1px solid var(--mp-line); background: #fff; }
+      .mp-month { margin: 0; font-size: var(--mp-size-sm); color: var(--mp-accent); font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+      .mp-title { margin: var(--mp-space-1) 0; font-size: var(--mp-size-lg); line-height: 1.15; font-weight: 700; }
+      .mp-meta { margin: 0; color: var(--mp-dim); }
+      .mp-empty { color: var(--mp-dim); font-style: italic; margin: 0; }
+      .mp-nocover { display: inline-block; flex: none; background: #fff; border: 1px dashed var(--mp-line); }
+      .mp-slot .mp-nocover { width: 120px; height: 180px; }
+      @media (max-width: 900px) { .monthly { margin-left: 16px; margin-right: 16px; } }
+      @media (max-width: 600px) {
+        .mp-pair { gap: var(--mp-space-3); }
+        .mp-slot { flex-direction: column; gap: var(--mp-space-2); }
+        .mp-slot img, .mp-slot .mp-nocover { width: 96px; }
+        .mp-slot .mp-nocover { height: 144px; }
+        .mp-title { font-size: var(--mp-size-md); }
+      }
       /* ===== SYNOPSIS ===== */
       .synopsis { display: none; margin-top: 22px; text-align: left; }
       .synopsis.show { display: block; }
@@ -624,15 +711,24 @@
       .irc-form button { flex: none; cursor: pointer; }
       #ircNick { flex: none; width: 4.5em; }
         background: #F3E6D0; color: var(--ink); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6), 0 0 28px rgba(176, 48, 74, 0.35); overflow: hidden; }
+
     </style>
 
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
   </head>
 
   <body>
+    <!-- ===== TOP BAR (Wheel / Bookshelf) ===== -->
+    <header class="topbar">
+      <h1>Project B<span class="oo">oo</span>kclub</h1>
+      <nav aria-label="Sections">
+        <a href="/" aria-current="page">Wheel</a>
+        <a href="/bookshelf">B<span class="oo">oo</span>kshelf</a>
+      </nav>
+    </header>
+
     <!-- ===== HERO ===== -->
     <header class="hero">
-      <p class="hero-eyebrow">Project Bookclub</p>
       <h1 class="hero-title">WhoSpunnit?</h1>
       <div class="embers" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     </header>
@@ -642,7 +738,7 @@
     <div class="controls-container panel">
       <!-- ===== BANNER ===== -->
       <div class="banner">
-        PROJECT BOOKCLUB
+        PROJECT B<span class="oo">oo</span>KCLUB
         <span class="banner-sub">
           <a href="https://docs.google.com/spreadsheets/d/1ie6_uo8E5rhwOxDqyKT6phaFex-8er-Kpfao2tUXNcA/edit?gid=737109426#gid=737109426" target="_blank">Open Google Sheet</a>
         </span>
@@ -650,7 +746,7 @@
 
       <p class="byline">By: Robert Cruz</p>
 
-      <label for="bookList">Book List</label>
+      <label for="bookList" class="oo-label">B<span class="oo">oo</span>k List</label>
       <p class="hint">One book per line. Add <em>@Name</em> to tag who picked it.</p>
       <textarea id="bookList" rows="10" placeholder="Throne of Glass @Heather"
         oninput="onBookListChange(); saveBooks(); drawWheel()"></textarea>
@@ -687,6 +783,17 @@
         </div>
       </div>
       <div id="legend" class="legend"></div>
+
+      <!-- Lock a spin in as a month's book (free spins aren't logged) -->
+      <div id="lockIn" class="lock-in" aria-live="polite">
+        <p><strong id="lockTitle"></strong></p>
+        <div class="row">
+          <select id="lockMonth" aria-label="Month"></select>
+          <input id="lockPass" type="password" placeholder="Passcode" autocomplete="current-password" aria-label="Passcode">
+          <button id="lockBtn" type="button">Lock in</button>
+        </div>
+        <p id="lockNote" class="note"></p>
+      </div>
     </div>
 
     <div class="image-container panel">
@@ -703,6 +810,15 @@
     </div>
 
     </div><!-- /.main-row -->
+    <!-- ===== MONTHLY PICKS ===== -->
+    <section id="monthly" class="monthly" aria-labelledby="monthlyHeading">
+      <h2 id="monthlyHeading">Club picks</h2>
+      <div class="mp-pair">
+        <div id="mpNext" class="mp-slot"></div>
+        <div id="mpNow" class="mp-slot"></div>
+      </div>
+    </section>
+
     <section class="chat-wrap"><div class="chat-panel panel" aria-label="#bookclub chat">
       <h2 class="panel-title">#bookclub</h2>
       <div class="irc">
@@ -719,7 +835,6 @@
         </form>
       </div>
     </div></section>
-
 
     <script>
       // ===== CONFIGURATION =====
@@ -1028,13 +1143,9 @@ The Catcher in the Rye`;
       function showPickedBy(picker) {
         if (picker) {
           pickedByEl.textContent = `Picked by ${picker}`;
-          pickedByEl.style.background = pickerColor(picker);
-          pickedByEl.style.color = textColorFor(pickerColor(picker));
           pickedByEl.classList.add('visible');
         } else {
           pickedByEl.textContent = '';
-          pickedByEl.style.background = '';
-          pickedByEl.style.color = '';
           pickedByEl.classList.remove('visible');
         }
       }
@@ -1111,6 +1222,7 @@ The Catcher in the Rye`;
         const bookArray = checkForBooks();
         const totalSlices = bookArray.length;
         resultEl.innerText = "Spinning...";
+        lockBox.classList.remove('show');
 
         canvas.style.transition = "transform 4s cubic-bezier(0.1, 0.8, 0.25, 1)";
 
@@ -1143,10 +1255,12 @@ The Catcher in the Rye`;
           localStorage.setItem('totalSpins', totalSpins.toString());
           localStorage.setItem('lastSpinBook', lastSpinBook);
           updateStats();
+          shareSpin(selectedBook);   // adds to everyone's count; never holds up the spin
 
           // Load book cover
           loadBookImage(selectedBook.title);
           findSynopsis(selectedBook.title);
+          offerLockIn(selectedBook);
 
           const winnerColor = selectedBook.picker ? pickerColor(selectedBook.picker) : '#B0304A';
           if (window.confetti) confetti({
@@ -1599,9 +1713,229 @@ The Catcher in the Rye`;
         synopsisMore.textContent = open ? 'Read more' : 'Show less';
       });
 
+      // ===== MONTHLY PICKS =====
+      // Free spins stay unlogged. "Lock in" saves a spin as a month's book in
+      // the sheet's "Monthly Picks" tab; the passcode is checked by the script.
+      const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
+                           'August', 'September', 'October', 'November', 'December'];
+      const lockBox = document.getElementById('lockIn');
+      const lockTitleEl = document.getElementById('lockTitle');
+      const lockMonthEl = document.getElementById('lockMonth');
+      const lockPassEl = document.getElementById('lockPass');
+      const lockBtn = document.getElementById('lockBtn');
+      const lockNote = document.getElementById('lockNote');
+      let monthlyPicks = JSON.parse(localStorage.getItem('monthlyPicks') || '[]');
+      let lockCandidate = null;
+
+      function monthKey(date) {
+        return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0');
+      }
+      function monthLabel(key) {
+        const [y, m] = key.split('-').map(Number);
+        return MONTH_NAMES[m - 1] + ' ' + y;
+      }
+      function shiftMonth(key, by) {
+        const [y, m] = key.split('-').map(Number);
+        return monthKey(new Date(y, m - 1 + by, 1));
+      }
+      function pickFor(key) { return monthlyPicks.find(p => p.month === key); }
+
+      function coverEl(url, alt) {
+        if (!url) { const s = document.createElement('span'); s.className = 'mp-nocover'; return s; }
+        const img = document.createElement('img');
+        img.src = url; img.alt = alt || ''; img.loading = 'lazy';
+        return img;
+      }
+      function textEl(tag, cls, text) {
+        const el = document.createElement(tag);
+        el.className = cls; el.textContent = text;
+        return el;
+      }
+      function byline(p) {
+        return [p.author ? 'by ' + p.author : '', p.picker ? '@' + p.picker : ''].filter(Boolean).join(' · ');
+      }
+
+      function renderMonthly() {
+        const thisMonth = monthKey(new Date());
+        const nextMonth = shiftMonth(thisMonth, 1);
+        const next = pickFor(nextMonth), now = pickFor(thisMonth);
+
+        const nextEl = document.getElementById('mpNext');
+        nextEl.replaceChildren();
+        const nextText = document.createElement('div');
+        nextText.append(textEl('p', 'mp-month', 'Up next · ' + monthLabel(nextMonth)));
+        if (next) {
+          nextEl.append(coverEl(next.cover, next.title));
+          nextText.append(textEl('p', 'mp-title', next.title));
+          if (byline(next)) nextText.append(textEl('p', 'mp-meta', byline(next)));
+        } else {
+          nextText.append(textEl('p', 'mp-empty', 'Not picked'));
+        }
+        nextEl.append(nextText);
+
+        const nowEl = document.getElementById('mpNow');
+        nowEl.replaceChildren();
+        const nowText = document.createElement('div');
+        nowText.append(textEl('p', 'mp-month', 'Reading now · ' + monthLabel(thisMonth)));
+        if (now) {
+          nowEl.append(coverEl(now.cover, now.title));
+          nowText.append(textEl('p', 'mp-title', now.title));
+          if (byline(now)) nowText.append(textEl('p', 'mp-meta', byline(now)));
+        } else {
+          nowText.append(textEl('p', 'mp-empty', 'Not picked'));
+        }
+        nowEl.append(nowText);
+
+      }
+
+      // Picks live in the club's Firebase database (same one as the chat).
+      // Anyone can read /picks; the database rules only accept a new pick
+      // together with a one-time entry under the passcode folder.
+      const DB_URL = 'https://project-bookclub-iirc-default-rtdb.firebaseio.com';
+
+      function picksFromDb(obj) {
+        return Object.entries(obj || {})
+          .filter(([month, p]) => /^\d{4}-\d{2}$/.test(month) && p && p.title)
+          .map(([month, p]) => ({ month, title: p.title, author: p.author || '', picker: p.picker || '',
+                                  cover: p.cover || '', synopsis: p.synopsis || '', t: p.t || 0 }));
+      }
+
+      // Live: the page updates as soon as anyone locks in a pick
+      function watchDb(path, onData) {
+        const reload = async () => {
+          try {
+            const resp = await fetch(`${DB_URL}/${path}.json`, { cache: 'no-store' });
+            if (resp.ok) onData(await resp.json());
+          } catch (e) { console.error('Firebase ' + path + ':', e); }
+        };
+        reload();
+        if (!window.EventSource) return;
+        const es = new EventSource(`${DB_URL}/${path}.json`);
+        es.addEventListener('put', reload);
+        es.addEventListener('patch', reload);
+      }
+
+      function loadMonthlyPicks() {
+        renderMonthly();
+        watchDb('picks', data => {
+          monthlyPicks = picksFromDb(data);
+          localStorage.setItem('monthlyPicks', JSON.stringify(monthlyPicks));
+          renderMonthly();
+          if (lockBox.classList.contains('show')) updateLockNote();
+        });
+      }
+
+      function updateLockNote() {
+        const existing = pickFor(lockMonthEl.value);
+        lockNote.textContent = existing && lockCandidate && existing.title !== lockCandidate.title
+          ? `Replaces ${existing.title}` : '';
+      }
+
+      // Called after every spin
+      function offerLockIn(book) {
+        lockCandidate = book;
+        lockTitleEl.textContent = book.title;
+        const thisMonth = monthKey(new Date());
+        lockMonthEl.replaceChildren();
+        for (let i = 0; i <= 3; i++) {
+          const key = shiftMonth(thisMonth, i);
+          const opt = document.createElement('option');
+          opt.value = key; opt.textContent = monthLabel(key);
+          if (i === 1) opt.selected = true;   // next month by default
+          lockMonthEl.append(opt);
+        }
+        lockPassEl.value = localStorage.getItem('picksPasscode') || localStorage.getItem('ircPass') || '';
+        lockBtn.disabled = false;
+        lockBtn.textContent = 'Lock in';
+        updateLockNote();
+        lockBox.classList.add('show');
+      }
+
+      async function findAuthor(title) {
+        try {
+          const resp = await fetch('https://openlibrary.org/search.json?title=' + encodeURIComponent(title) + '&limit=5&fields=title,author_name');
+          const doc = ((await resp.json()).docs || []).find(d => titleMatches(d.title, title) && d.author_name);
+          return doc ? doc.author_name[0] : '';
+        } catch (e) { return ''; }
+      }
+
+      async function lockIn() {
+        if (!lockCandidate) return;
+        const passcode = lockPassEl.value.trim();
+        if (!passcode) { lockNote.textContent = 'Passcode needed'; lockPassEl.focus(); return; }
+        const month = lockMonthEl.value;
+        const coverImg = document.getElementById('bookImage');
+        const pick = {
+          month,
+          title: lockCandidate.title,
+          picker: lockCandidate.picker || '',
+          author: await findAuthor(lockCandidate.title),
+          cover: coverImg.style.display === 'block' ? coverImg.src : '',
+          synopsis: synopsisText.classList.contains('note') ? '' : synopsisText.textContent
+        };
+        if (!/^https:\/\//.test(pick.cover)) pick.cover = '';
+        // One-time key: the rules accept the pick only if this key is written
+        // under the passcode folder in the same update
+        const key = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
+        const update = {};
+        update[`picks/${month}`] = {
+          title: pick.title.slice(0, 300), author: pick.author.slice(0, 200), picker: pick.picker.slice(0, 60),
+          cover: pick.cover.slice(0, 500), synopsis: pick.synopsis.slice(0, 5000), k: key, t: { '.sv': 'timestamp' }
+        };
+        update[`${passcode}/pk/${key}`] = { '.sv': 'timestamp' };
+        lockBtn.disabled = true;
+        lockBtn.textContent = 'Saving';
+        try {
+          if (!/^[A-Za-z0-9_-]+$/.test(passcode)) throw new Error('Wrong passcode');
+          const resp = await fetch(`${DB_URL}/.json`, { method: 'PATCH', body: JSON.stringify(update) });
+          if (resp.status === 401 || resp.status === 403) throw new Error('Wrong passcode');
+          if (!resp.ok) throw new Error('Not saved');
+          localStorage.setItem('picksPasscode', passcode);
+          monthlyPicks = monthlyPicks.filter(p => p.month !== month).concat([pick]);
+          renderMonthly();
+          lockBtn.textContent = 'Locked';
+          lockNote.textContent = '';
+        } catch (e) {
+          lockBtn.disabled = false;
+          lockBtn.textContent = 'Lock in';
+          lockNote.textContent = e.message;
+        }
+      }
+
+      lockMonthEl.addEventListener('change', () => {
+        lockBtn.disabled = false; lockBtn.textContent = 'Lock in'; updateLockNote();
+      });
+      lockBtn.addEventListener('click', lockIn);
+
+      // ===== SHARED SPIN STATS =====
+      // Every finished spin adds 1 to /stats in Firebase (no passcode), and
+      // every open page sees the new count and last book right away.
+      function applySharedStats(data) {
+        if (!data || typeof data.total !== 'number') return;
+        totalSpins = data.total;
+        if (data.lastBook) lastSpinBook = data.lastBook;
+        localStorage.setItem('totalSpins', String(totalSpins));
+        localStorage.setItem('lastSpinBook', lastSpinBook);
+        updateStats();
+      }
+
+      function shareSpin(book) {
+        fetch(`${DB_URL}/stats.json`, {
+          method: 'PATCH',
+          body: JSON.stringify({
+            total: { '.sv': { increment: 1 } },
+            lastBook: book.title.slice(0, 300),
+            lastPicker: (book.picker || '').slice(0, 60),
+            t: { '.sv': 'timestamp' }
+          })
+        }).catch(e => console.error('Shared spin not saved:', e));   // the spin itself still stands
+      }
+
       // ===== INIT =====
       loadBooks();
       drawWheel();
+      loadMonthlyPicks();
+      watchDb('stats', applySharedStats);
 
       // Canvas text can't use a web font until it has loaded, so redraw then.
       if (document.fonts) {

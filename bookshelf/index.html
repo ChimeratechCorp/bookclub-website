@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bookshelf · Project Bookclub</title>
+    <link rel="icon" href="/favicon.ico">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Cinzel:wght@500;600&display=swap" rel="stylesheet">
+    <style>
+      body { margin: 0; background: #fff; }
+      /* ===== TOP BAR (same bar as the wheel page, index.html) ===== */
+      .topbar { position: relative; display: flex; align-items: center; gap: 8px 24px; flex-wrap: wrap; padding: 8px 20px; background: #150E1D; border-bottom: 1px solid #C4904A55; z-index: 3; }
+      .topbar h1 { font: 700 21px/1.1 'Cinzel Decorative', 'Cinzel', Georgia, serif; margin: 0; color: #EBC788; }
+      .topbar nav { display: flex; gap: 4px; }
+      .topbar nav a { font: 700 15px 'Cinzel Decorative', 'Cinzel', Georgia, serif; color: #E6CFB4; text-decoration: none; padding: 12px 14px; border-bottom: 2px solid transparent; }
+      .topbar nav a:hover { color: #fff; }
+      .topbar nav a[aria-current=page] { color: #EBC788; border-color: #C4904A; }
+      .oo { font-family: 'Cinzel Decorative', 'Cinzel', Georgia, serif; letter-spacing: 0; text-transform: none; }
+      @media (max-width: 720px) {
+        .topbar { padding: 6px 12px; }
+        .topbar h1 { display: none; }
+        .topbar nav a { padding: 12px 9px; font-size: 14px; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <h1>Project B<span class="oo">oo</span>kclub</h1>
+      <nav aria-label="Sections">
+        <a href="/">Wheel</a>
+        <a href="/bookshelf" aria-current="page">B<span class="oo">oo</span>kshelf</a>
+      </nav>
+    </header>
+    <!-- Bookshelf: blank placeholder for now -->
+    <main></main>
+  </body>
+</html>
