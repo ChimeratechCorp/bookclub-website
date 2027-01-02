@@ -609,6 +609,19 @@
       #synopsisText.note { font-style: italic; color: var(--muted); text-align: center; }
       .synopsis-more { display: block; margin: 8px auto 0; padding: 4px 10px; font: 600 12px var(--font-label); letter-spacing: 1px; text-transform: uppercase; cursor: pointer; color: var(--blood); background: none; border: 0; }
       .synopsis-more[hidden] { display: none; }
+      /* ===== #bookclub CHAT ===== */
+      .irc { margin-top: 22px; text-align: left; background: #FCF3E6; border: 1px solid rgba(21, 14, 29, 0.35); border-radius: 4px; font: 14px/1.45 ui-monospace, Menlo, Consolas, monospace; user-select: text; }
+      .irc-top { padding: 6px 10px; border-bottom: 1px solid rgba(21, 14, 29, 0.25); font-weight: 700; }
+      .irc-log { height: 240px; overflow-y: auto; margin: 0; padding: 6px 10px; list-style: none; }
+      .irc-log li { overflow-wrap: anywhere; }
+      .irc-time, .irc-sys { color: var(--muted); }
+      .irc-nick { font-weight: 700; }
+      .irc-form { display: flex; gap: 6px; padding: 6px 10px; border-top: 1px solid rgba(21, 14, 29, 0.25); }
+      .irc-form[hidden] { display: none; }
+      .irc-form input, .irc-form button { font: inherit; font-size: 16px; min-width: 0; padding: 3px 6px; color: var(--ink); background: #fff; border: 1px solid rgba(21, 14, 29, 0.35); border-radius: 2px; }
+      .irc-form input { flex: 1; }
+      .irc-form button { flex: none; cursor: pointer; }
+      #ircNick { flex: none; width: 4.5em; }
         background: #F3E6D0; color: var(--ink); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6), 0 0 28px rgba(176, 48, 74, 0.35); overflow: hidden; }
     </style>
 
@@ -686,6 +699,20 @@
         <p id="synopsisText"></p>
         <button id="synopsisMore" class="synopsis-more" type="button" hidden>Read more</button>
       </div>
+      <section class="irc" aria-label="#bookclub chat">
+        <div class="irc-top">#bookclub</div>
+        <ol id="ircLog" class="irc-log" aria-live="polite"></ol>
+        <form id="ircJoin" class="irc-form" hidden>
+          <input id="ircJoinNick" placeholder="Nickname" aria-label="Nickname" maxlength="16" autocomplete="nickname">
+          <input id="ircPass" type="password" placeholder="Passcode" aria-label="Club passcode" autocomplete="off">
+          <button type="submit">Join</button>
+        </form>
+        <form id="ircForm" class="irc-form" hidden>
+          <input id="ircNick" aria-label="Nickname" maxlength="16">
+          <input id="ircMsg" placeholder="Message" aria-label="Message" autocomplete="off" maxlength="400" enterkeyhint="send">
+          <button type="submit">Send</button>
+        </form>
+      </section>
     </div>
 
     </div><!-- /.main-row -->
@@ -1580,6 +1607,157 @@ The Catcher in the Rye`;
           document.fonts.load("700 20px 'Cinzel Decorative'")
         ]).then(() => { if (!isSpinning) drawWheel(); }).catch(() => {});
       }
+    </script>
+    <script>
+      // ===== #bookclub CHAT =====
+      // Firebase Realtime Database over its REST API (no SDK). The club
+      // passcode is the name of the folder the messages live in, and the
+      // database rules (set in the Firebase console, not in this file) only
+      // allow reading and writing inside that one folder. So a wrong
+      // passcode gets "permission denied", and the passcode never appears
+      // in the site's code. Messages are shown with textContent only.
+      (() => {
+        const DB_URL = 'https://project-bookclub-iirc-default-rtdb.firebaseio.com';
+        const HISTORY = 200;
+        const NICK_MAX = 16, MSG_MAX = 400;
+        const NICK_COLORS = { heather: '#B0306A', stacy: '#2C6155', mak: '#800080' };
+        const OTHER_COLORS = ['#5B4A7A', '#4F6B3A', '#7A4A2E', '#3F4F7A', '#7A1F35'];
+
+        const $ = id => document.getElementById(id);
+        const log = $('ircLog'), joinForm = $('ircJoin'), chatForm = $('ircForm');
+        const nickInput = $('ircNick'), msgInput = $('ircMsg');
+        const store = {
+          get: k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } },
+          set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} },
+          del: k => { try { localStorage.removeItem(k); } catch (e) {} }
+        };
+
+        let pass = store.get('ircPass');
+        let source = null;
+        const seen = new Set();
+
+        const roomUrl = p => DB_URL + '/' + encodeURIComponent(p) + '/m.json';
+        const query = '?orderBy=%22%24key%22&limitToLast=' + HISTORY;
+
+        function colorFor(nick) {
+          const key = nick.toLowerCase();
+          if (NICK_COLORS[key]) return NICK_COLORS[key];
+          let h = 0;
+          for (const c of key) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+          return OTHER_COLORS[h % OTHER_COLORS.length];
+        }
+
+        function stamp(ms) {
+          const d = new Date(ms), now = new Date();
+          const hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+          return d.toDateString() === now.toDateString() ? hm
+            : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' + hm;
+        }
+
+        function sysLine(text) {
+          const li = document.createElement('li');
+          li.className = 'irc-sys';
+          li.textContent = '* ' + text;
+          log.append(li);
+          log.scrollTop = log.scrollHeight;
+        }
+
+        function addMessage(id, msg) {
+          if (!msg || seen.has(id) || typeof msg.n !== 'string' || typeof msg.m !== 'string') return;
+          seen.add(id);
+          const nearBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+          const li = document.createElement('li');
+          const t = document.createElement('span');
+          t.className = 'irc-time';
+          t.textContent = '[' + stamp(msg.t) + '] ';
+          const n = document.createElement('span');
+          n.className = 'irc-nick';
+          n.style.color = colorFor(msg.n);
+          n.textContent = '<' + msg.n + '> ';
+          li.append(t, n, document.createTextNode(msg.m));
+          log.append(li);
+          if (nearBottom) log.scrollTop = log.scrollHeight;
+        }
+
+        function showJoin(note) {
+          if (source) { source.close(); source = null; }
+          chatForm.hidden = true;
+          joinForm.hidden = false;
+          log.replaceChildren();
+          seen.clear();
+          if (note) sysLine(note);
+          $('ircJoinNick').value = store.get('ircNick');
+        }
+
+        function connect() {
+          joinForm.hidden = true;
+          chatForm.hidden = false;
+          nickInput.value = store.get('ircNick');
+          source = new EventSource(roomUrl(pass) + query);
+          source.addEventListener('put', e => {
+            const { path, data } = JSON.parse(e.data);
+            if (path === '/') {
+              Object.keys(data || {}).sort().forEach(id => addMessage(id, data[id]));
+              log.scrollTop = log.scrollHeight;
+            } else {
+              addMessage(path.slice(1).split('/')[0], data);
+            }
+          });
+          source.addEventListener('cancel', () => {
+            store.del('ircPass');
+            pass = '';
+            showJoin('Wrong passcode.');
+          });
+        }
+
+        joinForm.addEventListener('submit', async e => {
+          e.preventDefault();
+          const nick = $('ircJoinNick').value.trim().slice(0, NICK_MAX);
+          const p = $('ircPass').value.trim();
+          if (!nick || !p) return;
+          if (/[.#$\[\]\/]/.test(p)) { sysLine('Passcode can only use letters, numbers, - and _.'); return; }
+          try {
+            const res = await fetch(roomUrl(p) + '?shallow=true');
+            if (!res.ok) { sysLine('Wrong passcode.'); return; }
+          } catch (err) {
+            sysLine('Can\'t reach the chat right now.');
+            return;
+          }
+          store.set('ircNick', nick);
+          store.set('ircPass', p);
+          pass = p;
+          $('ircPass').value = '';
+          log.replaceChildren();
+          connect();
+        });
+
+        nickInput.addEventListener('change', () => {
+          const nick = nickInput.value.trim().slice(0, NICK_MAX);
+          if (nick) store.set('ircNick', nick);
+          nickInput.value = store.get('ircNick');
+        });
+
+        chatForm.addEventListener('submit', async e => {
+          e.preventDefault();
+          const nick = (nickInput.value.trim() || store.get('ircNick')).slice(0, NICK_MAX);
+          const text = msgInput.value.trim().slice(0, MSG_MAX);
+          if (!nick || !text) return;
+          store.set('ircNick', nick);
+          msgInput.value = '';
+          try {
+            const res = await fetch(roomUrl(pass), {
+              method: 'POST',
+              body: JSON.stringify({ n: nick, m: text, t: { '.sv': 'timestamp' } })
+            });
+            if (!res.ok) throw new Error(res.status);
+          } catch (err) {
+            msgInput.value = text;
+            sysLine('Message didn\'t send. Try again.');
+          }
+        });
+
+        if (pass) connect(); else showJoin();
+      })();
     </script>
     <!-- 3D swooping dragon: turned off for now. Its code (dragons.js, tools/dragons)
          and model (dragon/) are still here. To bring it back, uncomment the line below. -->
